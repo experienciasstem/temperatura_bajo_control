@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Predicciones y resultados · Temperatura bajo control</title>
+<style>
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-400.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-600.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-700.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-800.css');
+:root{
+  --azul:#153244; --verde1:#8DE2D6; --verde2:#79C7C3; --amarillo:#FFCC00; --blanco:#FFFFFF;
+  --fondo:#F2F7F8; --borde:#C9D9DE; --texto2:#3E5868; --error:#9B1C1C; --errorbg:#FDECEC;
+  --font:'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:transparent;font-family:var(--font);color:var(--azul)}
+button,input,textarea{font-family:inherit}
+:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+.app{max-width:980px;height:500px;margin:0 auto;background:var(--blanco);border:2px solid var(--verde2);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+/* Encabezado */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:var(--azul);color:var(--blanco);min-height:56px}
+.top h1{margin:0;font-size:20px;font-weight:800;letter-spacing:.01em}
+.steps{display:flex;gap:6px;list-style:none;margin:0;padding:0}
+.steps button{display:flex;align-items:center;gap:6px;border:2px solid var(--verde2);background:transparent;color:var(--blanco);border-radius:999px;padding:5px 12px 5px 6px;font-size:15px;font-weight:700;cursor:pointer}
+.steps button .n{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--verde2);color:var(--azul);font-size:14px;font-weight:800}
+.steps button[aria-current="step"]{background:var(--verde1);color:var(--azul);border-color:var(--verde1)}
+.steps button[aria-current="step"] .n{background:var(--azul);color:var(--blanco)}
+.steps button:disabled{opacity:.45;cursor:not-allowed}
+/* Cuerpo */
+.main{flex:1;position:relative;overflow:hidden}
+.screen{position:absolute;inset:0;padding:12px 18px 8px;display:none;flex-direction:column;gap:10px}
+.screen.on{display:flex}
+.consigna{margin:0;font-size:17px;line-height:1.35}
+.consigna strong{font-weight:800}
+.row{display:flex;gap:14px;align-items:center}
+label.lbl{font-size:16px;font-weight:700}
+input[type=text]{font-size:17px;padding:7px 10px;border:2px solid var(--borde);border-radius:8px;color:var(--azul);background:#fff;min-height:40px}
+input[type=text]:focus{border-color:var(--azul);outline:none;box-shadow:0 0 0 3px rgba(141,226,214,.7)}
+input.err{border-color:var(--error);background:var(--errorbg)}
+.hint{font-size:15px;color:var(--texto2)}
+.msg{font-size:15px;font-weight:700;color:var(--error);min-height:20px}
+/* Botellas */
+.bottles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;flex:1;min-height:0}
+.bcard{border:2px solid var(--borde);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--fondo);min-height:0}
+.bcard > svg{height:150px;width:auto;flex:none}
+.bname{font-size:17px;font-weight:800;text-align:center;line-height:1.15}
+.bname span{display:block;font-size:15px;font-weight:600;color:var(--texto2)}
+.tin{display:flex;align-items:center;gap:6px}
+.tin input{width:96px;text-align:center;font-weight:700}
+.unit{font-weight:700;font-size:16px}
+/* Orden */
+.orderwrap{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;flex:1;min-height:0}
+.olist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.oitem{display:flex;align-items:center;gap:10px;border:2px solid var(--borde);border-radius:12px;padding:4px 8px;cursor:grab;background:#fff;touch-action:none;user-select:none}
+.oitem.dragging{opacity:.55;border-style:dashed}
+.oitem.locked{background:var(--fondo)}
+.rank{display:flex;flex-direction:column;align-items:center;justify-content:center;width:62px;flex:none;border-right:2px solid var(--borde);padding-right:8px}
+.rank b{font-size:22px;font-weight:800}
+.rank small{font-size:12px;font-weight:700;color:var(--texto2);text-align:center;line-height:1.1}
+.oitem > svg{height:72px;width:auto;flex:none}
+.oname{flex:1;font-size:17px;font-weight:800;line-height:1.15}
+.oname span{display:block;font-size:15px;font-weight:600;color:var(--texto2)}
+.grip{cursor:grab;display:flex;align-items:center;padding:4px;color:var(--texto2)}
+.mv{display:flex;flex-direction:column;gap:4px}
+.mv button{width:36px;height:30px;border:2px solid var(--azul);background:#fff;border-radius:7px;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--azul)}
+.mv button:disabled{opacity:.3;cursor:not-allowed}
+.ends{display:flex;justify-content:space-between;font-size:14px;font-weight:700;color:var(--texto2)}
+textarea{width:100%;flex:1;min-height:0;resize:none;font-size:17px;line-height:1.35;padding:8px 10px;border:2px solid var(--borde);border-radius:10px;color:var(--azul)}
+textarea:focus{border-color:var(--azul);outline:none;box-shadow:0 0 0 3px rgba(141,226,214,.7)}
+.col{display:flex;flex-direction:column;gap:6px;min-height:0}
+.lockbadge{display:inline-flex;align-items:center;gap:6px;background:var(--verde1);color:var(--azul);font-weight:800;font-size:14px;border-radius:999px;padding:3px 10px}
+/* Resultados */
+table.res{width:100%;border-collapse:collapse;font-size:16px}
+table.res th{background:var(--azul);color:#fff;font-weight:700;padding:6px 8px;text-align:left;font-size:15px}
+table.res td{border-bottom:1px solid var(--borde);padding:3px 8px;vertical-align:middle}
+table.res td.bt .bw{display:flex;align-items:center;gap:8px;font-weight:800}
+table.res td.bt .bw > svg{height:34px;width:auto}
+table.res input{width:84px;text-align:center;font-weight:700;min-height:36px;padding:4px 6px}
+.calc{font-variant-numeric:tabular-nums}
+.var{font-weight:800;font-size:17px}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px;flex:1;min-height:0}
+.cbox{border:2px solid var(--borde);border-radius:12px;padding:6px 10px;background:var(--fondo)}
+.cbox h3{margin:0 0 4px;font-size:16px;font-weight:800}
+.cbox ol{margin:0;padding-left:0;list-style:none;font-size:16px;line-height:1.35}
+.cbox li b{display:inline-block;min-width:34px}
+.note{font-size:14px;color:var(--texto2);line-height:1.3}
+.pending{display:flex;align-items:center;justify-content:center;text-align:center;color:var(--texto2);font-size:16px;font-weight:600}
+/* Registro */
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.sbox{border:2px solid var(--borde);border-radius:12px;padding:8px 12px;background:var(--fondo);font-size:16px;line-height:1.4}
+.sbox h3{margin:0 0 4px;font-size:16px;font-weight:800}
+.drive{display:flex;gap:12px;align-items:flex-start;border-left:6px solid var(--amarillo);background:#FFF8D6;border-radius:10px;padding:10px 14px;font-size:17px;line-height:1.35}
+/* Pie */
+.bot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 16px;border-top:2px solid var(--fondo);min-height:58px}
+.btn{display:inline-flex;align-items:center;gap:8px;font-size:16px;font-weight:800;border-radius:10px;padding:9px 16px;border:2px solid var(--azul);cursor:pointer;min-height:42px}
+.btn.pri{background:var(--azul);color:#fff}
+.btn.sec{background:#fff;color:var(--azul)}
+.btn.acc{background:var(--amarillo);color:var(--azul);border-color:var(--amarillo)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn svg{width:18px;height:18px}
+.spacer{flex:1}
+/* Modal */
+.modal{position:absolute;inset:0;background:rgba(21,50,68,.55);display:none;align-items:center;justify-content:center;z-index:9}
+.modal.on{display:flex}
+.mbox{background:#fff;border-radius:14px;max-width:520px;padding:18px 20px;border-top:6px solid var(--verde1)}
+.mbox h2{margin:0 0 8px;font-size:19px}
+.mbox p{margin:0 0 14px;font-size:16px;line-height:1.4}
+.mbtns{display:flex;justify-content:flex-end;gap:10px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:860px){
+  .cbox ol{font-size:15px;line-height:1.25}.note{font-size:13px}.cbox h3{font-size:15px}
+  .consigna{font-size:16px}
+}
+@media (max-width:760px){
+  .steps .t{display:none}.steps button{padding:5px 6px}
+  .top h1{font-size:18px}
+  .bcard > svg{height:120px}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <h1>Predicciones y resultados</h1>
+    <nav aria-label="Etapas de la actividad"><ol class="steps" id="steps">
+      <li><button type="button" data-go="1"><span class="n">1</span><span class="t">Inicio</span></button></li>
+      <li><button type="button" data-go="2"><span class="n">2</span><span class="t">Predicción</span></button></li>
+      <li><button type="button" data-go="3"><span class="n">3</span><span class="t">Resultados</span></button></li>
+      <li><button type="button" data-go="4"><span class="n">4</span><span class="t">Registro</span></button></li>
+    </ol></nav>
+  </header>
+
+  <main class="main">
+    <!-- 1 -->
+    <section class="screen" id="s1" aria-labelledby="s1t">
+      <div class="row" style="justify-content:space-between">
+        <p class="consigna" id="s1t">Registren la <strong>temperatura inicial</strong> que mide el docente en cada botella.</p>
+        <div class="row" style="gap:8px"><label class="lbl" for="equipo">Equipo</label><input type="text" id="equipo" maxlength="30" placeholder="Por ejemplo, Equipo 3" style="width:200px"></div>
+      </div>
+      <div class="bottles" id="cardsIni"></div>
+      <div class="msg" id="m1" role="alert"></div>
+    </section>
+    <!-- 2 -->
+    <section class="screen" id="s2" aria-labelledby="s2t">
+      <p class="consigna" id="s2t">Ordenen las botellas: en primer lugar, la que creen que <strong>conservará mejor el agua fría</strong>; en último, la que <strong>se calentará más</strong>. Pueden arrastrarlas o usar las flechas.</p>
+      <div class="orderwrap">
+        <div class="col">
+          <ol class="olist" id="olist" aria-label="Orden de la predicción"></ol>
+        </div>
+        <div class="col">
+          <label class="lbl" for="razones">¿Por qué eligieron este orden?</label>
+          <textarea id="razones" maxlength="600" placeholder="Escriban las razones del equipo."></textarea>
+          <div class="msg" id="m2" role="alert"></div>
+        </div>
+      </div>
+    </section>
+    <!-- 3 -->
+    <section class="screen" id="s3" aria-labelledby="s3t">
+      <div class="row" style="justify-content:space-between">
+        <p class="consigna" id="s3t">Carguen las temperaturas que mide el docente <strong>después de veinte minutos</strong>.</p>
+        <span class="lockbadge"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 10V7a6 6 0 1 1 12 0v3h1a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1h1zm2 0h8V7a4 4 0 1 0-8 0v3z"/></svg>Predicción confirmada</span>
+      </div>
+      <table class="res" aria-label="Mediciones y variación de temperatura">
+        <thead><tr><th>Botella</th><th>Inicial</th><th>Después de 20 min</th><th>Cálculo: final − inicial</th><th>Variación</th></tr></thead>
+        <tbody id="tres"></tbody>
+      </table>
+      <div class="compare" id="compare"></div>
+      <div class="msg" id="m3" role="alert"></div>
+    </section>
+    <!-- 4 -->
+    <section class="screen" id="s4" aria-labelledby="s4t">
+      <p class="consigna" id="s4t">Revisen el registro del equipo y descárguenlo.</p>
+      <div class="sum" id="sum"></div>
+      <div class="drive">
+        <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="flex:none"><path fill="#153244" d="M10 4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h6z"/></svg>
+        <div>Suban el archivo descargado a la <strong>carpeta compartida de Drive</strong> de su equipo. Lo van a volver a usar en el desafío 2. El archivo se abre en cualquier navegador, sin conexión.</div>
+      </div>
+      <div class="row" style="gap:12px">
+        <button class="btn pri" type="button" id="dl"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 3h2v10l3.5-3.5 1.4 1.4L12 16.8l-5.9-5.9 1.4-1.4L11 13V3zM4 18h16v2H4z"/></svg>Descargar registro</button>
+        <button class="btn sec" type="button" id="pr"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 2h12v5H6zM4 8h16a2 2 0 0 1 2 2v6h-4v6H6v-6H2v-6a2 2 0 0 1 2-2zm4 8v4h8v-4z"/></svg>Imprimir o guardar en PDF</button>
+      </div>
+    </section>
+
+    <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+      <div class="mbox">
+        <h2 id="mt">¿Quieren cambiar la predicción?</h2>
+        <p>La predicción que confirmaron queda guardada como <strong>predicción original</strong> y va a aparecer igual en el registro. Si la cambian, el registro va a mostrar también la nueva versión.</p>
+        <div class="mbtns"><button class="btn sec" type="button" id="mno">Cancelar</button><button class="btn pri" type="button" id="msi">Volver a la predicción</button></div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="bot">
+    <button class="btn sec" type="button" id="back">Anterior</button>
+    <span class="spacer"></span>
+    <button class="btn sec" type="button" id="edit" hidden>Cambiar la predicción</button>
+    <button class="btn pri" type="button" id="next">Siguiente</button>
+  </footer>
+  <div class="sr" aria-live="polite" id="live"></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+/* ---------- Botellas (ilustraciones) ---------- */
+var BOT = [
+  {id:'A', nombre:'Botella A', desc:'sin recubrimiento'},
+  {id:'B', nombre:'Botella B', desc:'envuelta en tela'},
+  {id:'C', nombre:'Botella C', desc:'envuelta en papel de aluminio'}
+];
+function bottleSVG(id, uid){
+  // Botella plástica con agua; B con tela, C con papel de aluminio
+  var p = 'p'+uid;
+  var body = 'M38 30 h24 v10 c0 6 14 10 14 22 v104 c0 8 -6 12 -14 12 H38 c-8 0 -14 -4 -14 -12 V62 c0 -12 14 -16 14 -22z';
+  var s = '<svg viewBox="0 0 100 190" role="img" aria-label="Botella '+id+'" xmlns="http://www.w3.org/2000/svg"><defs>'
+    + '<clipPath id="c'+p+'"><path d="'+body+'"/></clipPath>'
+    + '<pattern id="t'+p+'" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#79C7C3"/><path d="M0 0L8 8M8 0L0 8" stroke="#153244" stroke-opacity=".28" stroke-width="1.4"/></pattern>'
+    + '<linearGradient id="g'+p+'" x1="0" x2="1"><stop offset="0" stop-color="#9AA5AD"/><stop offset=".35" stop-color="#EEF2F4"/><stop offset=".55" stop-color="#B9C3C9"/><stop offset=".8" stop-color="#F4F6F7"/><stop offset="1" stop-color="#8E9AA2"/></linearGradient>'
+    + '</defs>'
+    + '<rect x="36" y="10" width="28" height="20" rx="4" fill="#153244"/>'
+    + '<path d="'+body+'" fill="#F7FCFD" stroke="#153244" stroke-width="3"/>'
+    + '<g clip-path="url(#c'+p+')"><rect x="20" y="70" width="60" height="120" fill="#BFEFE8"/>'
+    + '<path d="M20 70 q15 -5 30 0 t30 0" fill="none" stroke="#79C7C3" stroke-width="2"/></g>';
+  if (id==='B'){
+    s += '<g clip-path="url(#c'+p+')"><rect x="20" y="78" width="60" height="96" fill="url(#t'+p+')"/>'
+       + '<path d="M20 80 q30 6 60 0 M20 172 q30 6 60 0" stroke="#153244" stroke-width="2" fill="none"/></g>';
+  } else if (id==='C'){
+    s += '<g clip-path="url(#c'+p+')"><rect x="20" y="78" width="60" height="96" fill="url(#g'+p+')"/>'
+       + '<path d="M28 92 l10 8 l-6 10 l12 6 M60 88 l-8 12 l10 8 M34 130 l12 -6 l6 12 l10 -4 M30 156 l14 4 l8 -10 l10 8" stroke="#7E8A92" stroke-width="1.2" fill="none"/>'
+       + '<path d="M20 80 q30 5 60 0 M20 172 q30 5 60 0" stroke="#6F7C84" stroke-width="2" fill="none"/></g>';
+  }
+  s += '<path d="'+body+'" fill="none" stroke="#153244" stroke-width="3"/>'
+     + '<circle cx="50" cy="56" r="11" fill="#FFCC00" stroke="#153244" stroke-width="2"/>'
+     + '<text x="50" y="61" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-weight="800" font-size="15" fill="#153244">'+id+'</text>'
+     + '</svg>';
+  return s;
+}
+var uidc=0; function bsvg(id){ uidc++; return bottleSVG(id, uidc); }
+
+/* ---------- Estado ---------- */
+var st = {
+  step:1, maxStep:1, equipo:'',
+  ini:{A:'',B:'',C:''}, fin:{A:'',B:'',C:''},
+  orden:['A','B','C'], razones:'',
+  confirmada:false, original:null, // {orden, razones}
+  modificada:false
+};
+var $ = function(id){return document.getElementById(id);};
+
+function parseT(raw){
+  var s = String(raw||'').trim();
+  if (s==='') return {empty:true, ok:false, v:null};
+  var n = s.replace(',', '.');
+  if (!/^[+-]?\d+(\.\d+)?$/.test(n)) return {ok:false, v:null, err:'Usen solo números, con coma o punto decimal.'};
+  var v = Number(n);
+  if (v < -10 || v > 60) return {ok:false, v:null, err:'Revisen el valor: debe estar entre −10 °C y 60 °C.'};
+  return {ok:true, v:Math.round(v*10)/10};
+}
+function fmt(v, plus){
+  if (v===null || v===undefined || isNaN(v)) return '—';
+  var r = Math.round(v*10)/10, a = Math.abs(r).toFixed(1).replace('.', ',');
+  if (r<0) return '−'+a+' °C';
+  if (r>0 && plus) return '+'+a+' °C';
+  return a+' °C';
+}
+function say(t){ $('live').textContent=''; setTimeout(function(){$('live').textContent=t;},30); }
+function info(id){ for (var i=0;i<BOT.length;i++) if (BOT[i].id===id) return BOT[i]; }
+
+/* ---------- Pantalla 1 ---------- */
+function renderS1(){
+  var h='';
+  BOT.forEach(function(b){
+    h += '<div class="bcard">'+bsvg(b.id)
+      + '<div class="bname">'+b.nombre+'<span>'+b.desc+'</span></div>'
+      + '<div class="tin"><label class="sr" for="ini'+b.id+'">Temperatura inicial de la '+b.nombre+' en grados Celsius</label>'
+      + '<input type="text" inputmode="decimal" id="ini'+b.id+'" data-b="'+b.id+'" value="'+st.ini[b.id]+'" placeholder="0,0" autocomplete="off"><span class="unit">°C</span></div></div>';
+  });
+  $('cardsIni').innerHTML = h;
+  BOT.forEach(function(b){
+    var el = $('ini'+b.id);
+    el.addEventListener('input', function(){ st.ini[b.id]=el.value; el.classList.remove('err'); $('m1').textContent=''; });
+  });
+  $('equipo').value = st.equipo;
+}
+function validS1(){
+  var bad=null;
+  BOT.forEach(function(b){
+    var r = parseT(st.ini[b.id]); var el=$('ini'+b.id);
+    if (!r.ok){ el.classList.add('err'); if(!bad) bad = r.empty ? 'Falta la temperatura inicial de la '+b.nombre+'.' : b.nombre+': '+r.err; }
+  });
+  if (!bad && !st.equipo.trim()) bad='Escriban el nombre o número del equipo.';
+  $('m1').textContent = bad||'';
+  return !bad;
+}
+
+/* ---------- Pantalla 2: ordenar ---------- */
+var LUG = ['Conservará mejor el frío','',''];
+function renderS2(){
+  var ol=$('olist'), h='';
+  st.orden.forEach(function(id,i){
+    var b=info(id);
+    h += '<li class="oitem" data-id="'+id+'">'
+      + '<div class="rank"><b>'+(i+1)+'.º</b><small>'+(i===0?'conserva mejor el frío':(i===2?'se calienta más':''))+'</small></div>'
+      + '<span class="grip" aria-hidden="true" title="Arrastrar"><svg width="18" height="22" viewBox="0 0 18 22"><g fill="currentColor"><circle cx="5" cy="5" r="2"/><circle cx="13" cy="5" r="2"/><circle cx="5" cy="11" r="2"/><circle cx="13" cy="11" r="2"/><circle cx="5" cy="17" r="2"/><circle cx="13" cy="17" r="2"/></g></svg></span>'
+      + bsvg(id)
+      + '<div class="oname">'+b.nombre+'<span>'+b.desc+'</span></div>'
+      + '<div class="mv"><button type="button" data-up="'+i+'" aria-label="Subir la '+b.nombre+'"'+(i===0?' disabled':'')+'><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 6l7 8h-14z"/></svg></button>'
+      + '<button type="button" data-down="'+i+'" aria-label="Bajar la '+b.nombre+'"'+(i===2?' disabled':'')+'><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 18l-7-8h14z"/></svg></button></div>'
+      + '</li>';
+  });
+  ol.innerHTML=h;
+  $('razones').value = st.razones;
+  ol.querySelectorAll('[data-up]').forEach(function(bt){ bt.onclick=function(){ move(+bt.dataset.up, -1, 'up'); }; });
+  ol.querySelectorAll('[data-down]').forEach(function(bt){ bt.onclick=function(){ move(+bt.dataset.down, +1, 'down'); }; });
+  ol.querySelectorAll('.oitem').forEach(attachDrag);
+}
+function move(i, d, focus){
+  var j=i+d; if (j<0||j>2) return;
+  var o=st.orden.slice(); var t=o[i]; o[i]=o[j]; o[j]=t; st.orden=o;
+  renderS2();
+  var sel = $('olist').querySelector('[data-'+focus+'="'+j+'"]') || $('olist').querySelector('[data-'+(focus==='up'?'down':'up')+'="'+j+'"]');
+  if (sel) sel.focus();
+  say(info(o[j]).nombre+' ahora está en el lugar '+(j+1)+'.');
+}
+function attachDrag(li){
+  var grip=li; var startY=0, dragging=false, pid=null;
+  li.addEventListener('pointerdown', function(e){
+    if (e.target.closest('button')) return;
+    dragging=true; pid=e.pointerId; startY=e.clientY; li.setPointerCapture(pid); li.classList.add('dragging');
+  });
+  li.addEventListener('pointermove', function(e){
+    if(!dragging) return;
+    var list=$('olist'), items=[].slice.call(list.children), others=items.filter(function(x){return x!==li;});
+    var target=0;
+    others.forEach(function(x){ var r=x.getBoundingClientRect(); if (e.clientY > r.top + r.height/2) target++; });
+    var idx=items.indexOf(li);
+    if (target!==idx){
+      var o=st.orden.slice(); var id=o.splice(idx,1)[0]; o.splice(target,0,id); st.orden=o;
+      // Se mueven los otros elementos y no el arrastrado, para no perder la captura del puntero
+      var before=others.slice(0,target), after=others.slice(target);
+      before.forEach(function(n){ list.insertBefore(n, li); });
+      after.slice().reverse().forEach(function(n){ list.insertBefore(n, li.nextSibling); });
+    }
+  });
+  function end(){ if(!dragging) return; dragging=false; li.classList.remove('dragging'); renderS2(); say('Orden actual: '+st.orden.map(function(x,i){return (i+1)+'.º '+info(x).nombre;}).join(', ')+'.'); }
+  li.addEventListener('pointerup', end); li.addEventListener('pointercancel', end);
+}
+
+/* ---------- Pantalla 3: resultados ---------- */
+function variations(){
+  var out={}, all=true;
+  BOT.forEach(function(b){
+    var i=parseT(st.ini[b.id]), f=parseT(st.fin[b.id]);
+    if (i.ok && f.ok){ out[b.id]={i:i.v,f:f.v,d:Math.round((f.v-i.v)*10)/10}; } else { out[b.id]=null; all=false; }
+  });
+  return {v:out, all:all};
+}
+function observedOrder(v){
+  // Menor variación = conservó mejor el frío. Empates: mismo lugar.
+  var arr = BOT.map(function(b){return {id:b.id, d:v[b.id].d};}).sort(function(a,b){return a.d-b.d;});
+  var pos=[], place=0;
+  arr.forEach(function(x,k){ if (k===0 || x.d!==arr[k-1].d) place=k+1; pos.push({id:x.id,d:x.d,place:place}); });
+  return pos;
+}
+function renderS3(){
+  var tb=$('tres'), h='';
+  BOT.forEach(function(b){
+    var i=parseT(st.ini[b.id]);
+    h += '<tr><td class="bt"><div class="bw">'+bsvg(b.id)+'<span>'+b.nombre+'</span></div></td>'
+      + '<td>'+fmt(i.v)+'</td>'
+      + '<td><label class="sr" for="fin'+b.id+'">Temperatura de la '+b.nombre+' después de veinte minutos</label><input type="text" inputmode="decimal" id="fin'+b.id+'" value="'+st.fin[b.id]+'" placeholder="0,0" autocomplete="off"> °C</td>'
+      + '<td class="calc" id="calc'+b.id+'">—</td><td class="var" id="var'+b.id+'">—</td></tr>';
+  });
+  tb.innerHTML=h;
+  BOT.forEach(function(b){
+    var el=$('fin'+b.id);
+    el.addEventListener('input', function(){ st.fin[b.id]=el.value; el.classList.remove('err'); $('m3').textContent=''; updS3(); });
+  });
+  updS3();
+}
+function updS3(){
+  var bad=null;
+  BOT.forEach(function(b){
+    var i=parseT(st.ini[b.id]), f=parseT(st.fin[b.id]);
+    if (!f.ok && !f.empty){ $('fin'+b.id).classList.add('err'); bad=b.nombre+': '+f.err; }
+    if (f.ok){ var d=Math.round((f.v-i.v)*10)/10; $('calc'+b.id).textContent=fmt(f.v)+' − '+fmt(i.v); $('var'+b.id).textContent=fmt(d,true); }
+    else { $('calc'+b.id).textContent='—'; $('var'+b.id).textContent='—'; }
+  });
+  $('m3').textContent=bad||'';
+  var V=variations(), c=$('compare');
+  var pred='<div class="cbox"><h3>Su predicción</h3><ol>'+st.orden.map(function(id,k){return '<li><b>'+(k+1)+'.º</b>'+info(id).nombre+' ('+info(id).desc+')</li>';}).join('')+'</ol></div>';
+  if (!V.all){
+    c.innerHTML = pred + '<div class="cbox pending">Cuando carguen las tres temperaturas, acá van a ver el orden observado.</div>';
+    return;
+  }
+  var obs=observedOrder(V.v), ties=false, small=false;
+  for (var k=1;k<obs.length;k++){ if (obs[k].place===obs[k-1].place) ties=true; else if (Math.abs(obs[k].d-obs[k-1].d)<=0.5) small=true; }
+  var notes=[];
+  if (ties) notes.push('Hay botellas con la misma variación: comparten el lugar.');
+  if (small) notes.push('Algunas diferencias son de medio grado o menos: pueden deberse a la medición.');
+  if (obs.some(function(x){return x.d<0;})) notes.push('Una variación negativa indica que la temperatura bajó.');
+  c.innerHTML = pred + '<div class="cbox"><h3>Orden observado <span class="note">(de menor a mayor variación)</span></h3><ol>'
+    + obs.map(function(x){return '<li><b>'+x.place+'.º</b>'+info(x.id).nombre+': '+fmt(x.d,true)+'</li>';}).join('') + '</ol>'
+    + (notes.length?'<div class="note">'+notes.join(' ')+'</div>':'') + '</div>';
+}
+
+/* ---------- Pantalla 4: registro ---------- */
+function renderS4(){
+  var V=variations();
+  var obs = V.all ? observedOrder(V.v) : [];
+  var s='';
+  s += '<div class="sbox"><h3>Equipo</h3>'+esc(st.equipo)+'<br>'+new Date().toLocaleDateString('es-AR')+'</div>';
+  s += '<div class="sbox"><h3>Predicción</h3>'+ (st.original?st.original.orden:st.orden).map(function(id,k){return (k+1)+'.º '+info(id).nombre;}).join('<br>') + (st.modificada?'<br><em>(con cambios posteriores)</em>':'')+'</div>';
+  s += '<div class="sbox"><h3>Orden observado</h3>'+ (obs.length? obs.map(function(x){return x.place+'.º '+info(x.id).nombre+': '+fmt(x.d,true);}).join('<br>') : 'Faltan mediciones finales.')+'</div>';
+  $('sum').innerHTML=s;
+}
+function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+function reportHTML(){
+  var V=variations(), obs=V.all?observedOrder(V.v):[];
+  var fecha=new Date().toLocaleString('es-AR');
+  var orig = st.original || {orden:st.orden, razones:st.razones};
+  var rows = BOT.map(function(b){
+    var x=V.v[b.id], i=parseT(st.ini[b.id]), f=parseT(st.fin[b.id]);
+    return '<tr><td><div class="bt">'+bottleSVG(b.id,'r'+b.id)+'<div><b>'+b.nombre+'</b><br>'+b.desc+'</div></div></td><td>'+fmt(i.v)+'</td><td>'+fmt(f.ok?f.v:null)+'</td><td>'+(x?fmt(x.f)+' − '+fmt(x.i):'—')+'</td><td><b>'+(x?fmt(x.d,true):'—')+'</b></td></tr>';
+  }).join('');
+  var predList = function(o){ return '<ol>'+o.map(function(id){return '<li>'+info(id).nombre+' ('+info(id).desc+')</li>';}).join('')+'</ol>'; };
+  var h = '<!DOCTYPE html><html lang="es-AR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Predicciones y resultados · '+esc(st.equipo)+'</title><style>'
+    + 'body{font-family:Archivo,system-ui,Arial,sans-serif;color:#153244;margin:24px auto;max-width:860px;padding:0 16px;line-height:1.45;font-size:17px}'
+    + 'header{background:#153244;color:#fff;border-radius:12px;padding:14px 18px;border-bottom:5px solid #8DE2D6}header h1{margin:0;font-size:24px}header p{margin:4px 0 0;color:#8DE2D6;font-size:15px}'
+    + 'section{border:2px solid #C9D9DE;border-radius:12px;padding:12px 16px;margin:16px 0}h2{margin:0 0 8px;font-size:19px}'
+    + 'table{width:100%;border-collapse:collapse}th{background:#153244;color:#fff;text-align:left;padding:7px 9px;font-size:15px}td{border-bottom:1px solid #C9D9DE;padding:6px 9px}'
+    + '.bt{display:flex;align-items:center;gap:10px}.bt svg{height:64px;width:auto}.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}'
+    + '.why{background:#F2F7F8;border-radius:8px;padding:8px 12px;white-space:pre-wrap}.note{font-size:15px;color:#3E5868}'
+    + '@media print{body{margin:0}section{break-inside:avoid}}'
+    + '</style></head><body>'
+    + '<header><h1>Predicciones y resultados</h1><p>Temperatura bajo control · Desafío 1 · '+esc(st.equipo)+' · '+fecha+'</p></header>'
+    + '<section><h2>Predicción del equipo</h2><div class="cols"><div><b>Orden (de la que conserva mejor el frío a la que se calienta más)</b>'+predList(orig.orden)+'</div><div><b>Razones</b><div class="why">'+esc(orig.razones)+'</div></div></div>'
+    + (st.modificada ? '<p class="note"><b>La predicción se modificó después de confirmarla.</b> Versión modificada:</p><div class="cols"><div>'+predList(st.orden)+'</div><div class="why">'+esc(st.razones)+'</div></div>' : '')
+    + '</section>'
+    + '<section><h2>Mediciones</h2><table><thead><tr><th>Botella</th><th>Inicial</th><th>Después de 20 min</th><th>Cálculo: final − inicial</th><th>Variación</th></tr></thead><tbody>'+rows+'</tbody></table></section>'
+    + '<section><h2>Comparación</h2><div class="cols"><div><b>Predicción</b>'+predList(orig.orden)+'</div><div><b>Orden observado</b> <span class="note">(de menor a mayor variación)</span>'
+    + (obs.length?'<ol style="list-style:none;padding-left:0">'+obs.map(function(x){return '<li>'+x.place+'.º '+info(x.id).nombre+': '+fmt(x.d,true)+'</li>';}).join('')+'</ol>':'<p>Faltan mediciones finales.</p>')
+    + '</div></div><p class="note">Si dos botellas tienen la misma variación, comparten el lugar. Las diferencias de medio grado o menos pueden deberse a la medición.</p></section>'
+    + '</body></html>';
+  return h;
+}
+function slug(t){ return String(t||'equipo').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'equipo'; }
+function download(){
+  try{
+    var blob=new Blob([reportHTML()],{type:'text/html;charset=utf-8'});
+    var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='predicciones-y-resultados_'+slug(st.equipo)+'.html';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(a.href);},1500);
+    say('Se descargó el registro.');
+  }catch(e){ say('No se pudo descargar en este navegador.'); }
+}
+function printReport(){
+  var f=document.createElement('iframe'); f.style.position='fixed'; f.style.width='0'; f.style.height='0'; f.style.border='0';
+  document.body.appendChild(f);
+  f.srcdoc=reportHTML();
+  f.onload=function(){ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){} setTimeout(function(){f.remove();},60000); };
+}
+
+/* ---------- Navegación ---------- */
+function show(n){
+  st.step=n; if (n>st.maxStep) st.maxStep=n;
+  [1,2,3,4].forEach(function(k){ $('s'+k).classList.toggle('on', k===n); });
+  document.querySelectorAll('#steps button').forEach(function(bt){
+    var k=+bt.dataset.go;
+    if (k===n) bt.setAttribute('aria-current','step'); else bt.removeAttribute('aria-current');
+    bt.disabled = k>st.maxStep;
+  });
+  $('back').style.visibility = n===1?'hidden':'visible';
+  $('edit').hidden = !(n===3 && st.confirmada);
+  var nx=$('next');
+  nx.hidden = n===4;
+  nx.textContent = n===2 ? 'Confirmar predicción' : 'Siguiente';
+  if (n===1) renderS1(); if (n===2) renderS2(); if (n===3) renderS3(); if (n===4) renderS4();
+  if (n===3) $('back').style.visibility='hidden';
+}
+$('equipo').addEventListener('input', function(e){ st.equipo=e.target.value; $('m1').textContent=''; });
+$('razones').addEventListener('input', function(e){ st.razones=e.target.value; $('m2').textContent=''; });
+$('next').onclick=function(){
+  if (st.step===1){ if(validS1()) show(st.confirmada?3:2); }
+  else if (st.step===2){
+    if (!st.razones.trim()){ $('m2').textContent='Escriban las razones antes de confirmar.'; $('razones').focus(); return; }
+    if (!st.original) st.original={orden:st.orden.slice(), razones:st.razones};
+    else if (st.original.orden.join()!==st.orden.join() || st.original.razones!==st.razones) st.modificada=true;
+    st.confirmada=true; say('Predicción confirmada.'); show(3);
+  }
+  else if (st.step===3){
+    var V=variations();
+    if (!V.all){ $('m3').textContent='Carguen las tres temperaturas finales para continuar.'; return; }
+    show(4);
+  }
+};
+$('back').onclick=function(){ if (st.step===4) show(3); else if (st.step===2) show(1); };
+document.querySelectorAll('#steps button').forEach(function(bt){
+  bt.onclick=function(){ var k=+bt.dataset.go; if (k===2 && st.confirmada){ openModal(); return; } if (k===1 && st.confirmada){ show(1); return; } show(k); };
+});
+function openModal(){ $('modal').classList.add('on'); $('mno').focus(); }
+function closeModal(){ $('modal').classList.remove('on'); $('edit').focus(); }
+$('edit').onclick=openModal;
+$('mno').onclick=closeModal;
+$('msi').onclick=function(){ $('modal').classList.remove('on'); st.confirmada=false; show(2); };
+document.addEventListener('keydown', function(e){ if (e.key==='Escape' && $('modal').classList.contains('on')) closeModal(); });
+$('dl').onclick=download; $('pr').onclick=printReport;
+show(1);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Distintas soluciones · Temperatura bajo control</title>
+<style>
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-400.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-600.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-700.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-800.css');
+:root{--azul:#153244;--verde1:#8DE2D6;--verde2:#79C7C3;--amarillo:#FFCC00;--fondo:#F2F7F8;--borde:#C9D9DE;--texto2:#3E5868;
+  --font:'Archivo',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:transparent;font-family:var(--font);color:var(--azul)}
+button{font-family:inherit}
+:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+[hidden]{display:none!important}
+.app{max-width:980px;height:500px;margin:0 auto;background:#fff;border:2px solid var(--verde2);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;background:var(--azul);color:#fff;min-height:56px}
+.top h1{margin:0;font-size:20px;font-weight:800}
+.top p{margin:0;font-size:15px;color:var(--verde1);font-weight:600}
+.body{flex:1;display:grid;grid-template-columns:210px 1fr;min-height:0}
+.tabs{display:flex;flex-direction:column;gap:6px;padding:12px 10px;background:var(--fondo);border-right:2px solid var(--borde)}
+.tab{display:flex;align-items:center;gap:8px;text-align:left;border:2px solid transparent;background:transparent;border-radius:10px;padding:8px 10px;font-size:16px;font-weight:700;color:var(--azul);cursor:pointer;line-height:1.15}
+.tab .n{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid var(--verde2);font-size:14px;font-weight:800}
+.tab[aria-selected="true"]{background:#fff;border-color:var(--azul)}
+.tab[aria-selected="true"] .n{background:var(--azul);color:#fff;border-color:var(--azul)}
+.tab.cmp{margin-top:auto;border:2px dashed var(--verde2)}
+.panel{display:none;padding:12px 16px;gap:14px;min-height:0;flex:1}
+.panel.on{display:grid;grid-template-columns:1.25fr 1fr}
+.pics{display:flex;flex-direction:column;gap:8px;min-height:0}
+.big{position:relative;flex:1;min-height:0;border-radius:12px;overflow:hidden;background:var(--fondo);border:2px solid var(--borde)}
+.big img{width:100%;height:100%;object-fit:cover;display:block}
+.zoom{position:absolute;right:8px;bottom:8px;display:flex;align-items:center;gap:6px;background:#fff;border:2px solid var(--azul);border-radius:999px;padding:5px 12px;font-size:15px;font-weight:800;color:var(--azul);cursor:pointer}
+.thumbs{display:flex;gap:8px}
+.th{flex:1;display:flex;align-items:center;gap:8px;border:2px solid var(--borde);border-radius:10px;padding:4px;background:#fff;cursor:pointer;font-size:15px;font-weight:700;color:var(--azul);text-align:left}
+.th img{width:64px;height:48px;object-fit:cover;border-radius:6px;flex:none;background:var(--fondo)}
+.th[aria-pressed="true"]{border-color:var(--azul);background:var(--fondo)}
+.ph{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:repeating-linear-gradient(45deg,#EEF4F5,#EEF4F5 12px,#E3ECEE 12px,#E3ECEE 24px);color:var(--texto2);font-weight:700;text-align:center;padding:8px;font-size:15px}
+.ph b{font-size:13px;letter-spacing:.04em}
+.th .ph .pt,.th .ph .pf{display:none}
+.th .ph b{font-size:9px;letter-spacing:0}
+.th .ph{width:64px;height:48px;flex:none;padding:2px;font-size:11px;border-radius:6px}
+.info h2{margin:0 0 4px;font-size:21px;font-weight:800}
+.info .sub{margin:0 0 10px;font-size:15px;color:var(--texto2)}
+.q{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.q li{display:flex;gap:10px;align-items:flex-start;background:var(--fondo);border-radius:10px;padding:8px 10px;font-size:16px;line-height:1.3}
+.q li .ic{flex:none;width:28px;height:28px;border-radius:8px;background:var(--verde1);display:flex;align-items:center;justify-content:center}
+.q li b{display:block;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--texto2)}
+.aviso{margin-top:10px;font-size:14px;color:var(--texto2);line-height:1.3;border-left:4px solid var(--amarillo);padding-left:8px}
+/* comparar */
+.panel.cmpp.on{display:flex;flex-direction:column}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;flex:1;min-height:0}
+.c4{display:flex;flex-direction:column;gap:6px;border:2px solid var(--borde);border-radius:12px;padding:6px;background:#fff;min-height:0}
+.c4 .im{flex:1;min-height:0;border-radius:8px;overflow:hidden;background:var(--fondo)}
+.c4 .im img{width:100%;height:100%;object-fit:cover;display:block}
+.c4 b{font-size:15px;text-align:center;line-height:1.15}
+.cq{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cq div{background:var(--fondo);border-radius:10px;padding:8px 10px;font-size:16px;line-height:1.3}
+.cq div b{display:block;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:var(--texto2)}
+.lead{margin:0;font-size:17px}
+/* lupa */
+.lb{position:absolute;inset:0;background:rgba(21,50,68,.92);display:none;flex-direction:column;z-index:10;padding:10px 14px}
+.lb.on{display:flex}
+.lbbar{display:flex;align-items:center;justify-content:space-between;color:#fff;gap:10px;margin-bottom:8px}
+.lbbar p{margin:0;font-size:17px;font-weight:700}
+.lbbar .ctl{display:flex;gap:8px}
+.lbbar button{background:#fff;color:var(--azul);border:0;border-radius:999px;padding:7px 14px;font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px}
+.lbimg{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.lbimg img{max-width:100%;max-height:100%;object-fit:contain;border-radius:8px;background:#fff}
+.lbimg .ph{max-width:760px;border-radius:8px}
+@media (max-width:880px){.body{grid-template-columns:150px 1fr}.tab{font-size:15px;padding:7px 6px}.panel{padding:10px 12px;gap:10px}.panel.on{grid-template-columns:1fr 1fr}.info .sub{display:none}.info h2{font-size:19px}.q{gap:6px}.q li{font-size:15px;padding:6px 8px;gap:8px}.q li .ic{width:24px;height:24px}.aviso{font-size:13px;margin-top:6px}.th span{font-size:14px}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <h1>Distintas soluciones</h1>
+    <p>Observen materiales, formas y sistemas de cierre.</p>
+  </header>
+  <div class="body">
+    <div class="tabs" role="tablist" aria-label="Productos" aria-orientation="vertical" id="tabs"></div>
+    <div id="panels" style="min-height:0;display:flex;flex-direction:column"></div>
+  </div>
+  <div class="lb" id="lb" role="dialog" aria-modal="true" aria-labelledby="lbt">
+    <div class="lbbar"><p id="lbt"></p>
+      <div class="ctl">
+        <button type="button" id="lbprev" aria-label="Imagen anterior"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15 4l2 2-6 6 6 6-2 2-8-8z"/></svg>Anterior</button>
+        <button type="button" id="lbnext" aria-label="Imagen siguiente">Siguiente<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 4l8 8-8 8-2-2 6-6-6-6z"/></svg></button>
+        <button type="button" id="lbclose">Cerrar<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 4.6L12 10.6l6-6 1.4 1.4-6 6 6 6-1.4 1.4-6-6-6 6L4.6 18l6-6-6-6z"/></svg></button>
+      </div>
+    </div>
+    <div class="lbimg" id="lbimg"></div>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+// Las fotografías se colocan en la carpeta img/ con estos nombres (ver MANIFIESTO_IMAGENES).
+var P = [
+ {id:'botella', nombre:'Botella térmica', sub:'Botella reutilizable para bebidas.',
+  img:[{f:'img/gal-01-botella-exterior.jpg', t:'Vista exterior', alt:'Botella térmica reutilizable de color liso, sin marcas, sobre fondo neutro.'},
+       {f:'img/gal-02-botella-tapa.jpg', t:'Detalle de la tapa', alt:'Primer plano de la tapa de una botella térmica abierta, con su rosca y el borde de cierre.'}],
+  q:[{k:'Materiales', t:'¿De qué material parece estar hecho el exterior? ¿Y la tapa?'},
+     {k:'Forma', t:'¿Cómo es su forma? ¿Tiene paredes finas o gruesas?'},
+     {k:'Cierre', t:'¿Cómo cierra la tapa? ¿Ven algún borde de goma o rosca?'}],
+  aviso:'Lo que hay dentro de las paredes no se ve en la foto. Puede cambiar de un modelo a otro.'},
+ {id:'conservadora', nombre:'Conservadora rígida', sub:'Caja para transportar alimentos y bebidas.',
+  img:[{f:'img/gal-03-conservadora-exterior.jpg', t:'Vista exterior', alt:'Conservadora rígida con tapa y manija, sin marcas, sobre fondo neutro.'},
+       {f:'img/gal-04-conservadora-interior.jpg', t:'Interior y cierre', alt:'Conservadora rígida abierta: se ven el interior, el espesor de las paredes y el borde donde apoya la tapa.'}],
+  q:[{k:'Materiales', t:'¿Qué materiales observan por fuera y por dentro?'},
+     {k:'Forma', t:'¿Cómo son las paredes? Comparen su espesor con el de la botella.'},
+     {k:'Cierre', t:'¿Cómo encaja la tapa? ¿Tiene trabas o burletes?'}],
+  aviso:'Señalen solo lo que se ve. Cada modelo puede tener materiales diferentes.'},
+ {id:'bolso', nombre:'Bolso térmico', sub:'Bolso flexible para llevar alimentos.',
+  img:[{f:'img/gal-05-bolso-exterior.jpg', t:'Vista exterior', alt:'Bolso térmico flexible de tela, cerrado, sin marcas, sobre fondo neutro.'},
+       {f:'img/gal-06-bolso-interior.jpg', t:'Interior y cremallera', alt:'Bolso térmico abierto: se ven el forro interior brillante y la cremallera.'}],
+  q:[{k:'Materiales', t:'¿Qué diferencia hay entre el material de afuera y el forro de adentro?'},
+     {k:'Forma', t:'¿Es rígido o flexible? ¿Cómo cambia su forma al cargarlo?'},
+     {k:'Cierre', t:'¿Cómo se cierra? ¿Queda alguna abertura?'}],
+  aviso:'Lo que hay entre la tela y el forro no se ve en la foto.'},
+ {id:'funda', nombre:'Portabotellas', sub:'Funda térmica que envuelve una botella para transportarla.',
+  img:[{f:'img/gal-07-funda-exterior.jpg', t:'Forma y transporte', alt:'Funda térmica para botella con correa para colgar, sin marcas, sobre fondo neutro.'},
+       {f:'img/gal-08-funda-apertura.jpg', t:'Apertura', alt:'Detalle de la abertura de una funda térmica para botella, con su sistema de cierre.'}],
+  q:[{k:'Materiales', t:'¿Qué materiales observan? ¿Cuántas capas parece tener?'},
+     {k:'Forma', t:'¿Cubre toda la botella? ¿Qué partes quedan al descubierto?'},
+     {k:'Cierre y transporte', t:'¿Cómo se coloca la botella? ¿Cómo se lleva la funda?'}],
+  aviso:'Cuenten solo las capas que pueden ver en el borde o en la apertura.'}
+];
+var IC = {
+ 'Materiales':'<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#153244" d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg>',
+ 'Forma':'<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="#153244" stroke-width="2.4" d="M9 3h6v3c0 2 3 3 3 6v8a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-8c0-3 3-4 3-6z"/></svg>',
+ 'Cierre':'<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#153244" d="M7 10V7a5 5 0 0 1 10 0v3h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>'
+};
+IC['Cierre y transporte']=IC['Cierre'];
+var $=function(i){return document.getElementById(i);};
+var sel=0, pic=[0,0,0,0], lbList=[], lbIdx=0, lastFocus=null;
+
+function phHTML(it){ return '<div class="ph"><b>FOTO PENDIENTE</b><span class="pt">'+it.t+'</span><span class="pf" style="font-weight:600;font-size:13px">'+it.f.replace('img/','')+'</span></div>'; }
+function imgHTML(it, cls){
+  return '<img src="'+it.f+'" alt="'+it.alt+'" onerror="this.outerHTML=window.__ph(\''+it.f+'\')">';
+}
+window.__ph=function(f){ for(var i=0;i<P.length;i++) for(var j=0;j<2;j++) if(P[i].img[j].f===f) return phHTML(P[i].img[j]); return ''; };
+
+function build(){
+  var t='', ps='';
+  P.forEach(function(p,i){
+    t+='<button class="tab" role="tab" id="tab'+i+'" aria-controls="pan'+i+'" aria-selected="false" tabindex="-1"><span class="n">'+(i+1)+'</span>'+p.nombre+'</button>';
+    ps+='<section class="panel" role="tabpanel" id="pan'+i+'" aria-labelledby="tab'+i+'"></section>';
+  });
+  t+='<button class="tab cmp" role="tab" id="tab4" aria-controls="pan4" aria-selected="false" tabindex="-1"><span class="n">'
+   +'<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h7v16H4zm9 0h7v16h-7z"/></svg></span>Comparar</button>';
+  ps+='<section class="panel cmpp" role="tabpanel" id="pan4" aria-labelledby="tab4"></section>';
+  $('tabs').innerHTML=t; $('panels').innerHTML=ps;
+  [].forEach.call(document.querySelectorAll('.tab'),function(b,i){
+    b.onclick=function(){go(i,true);};
+    b.onkeydown=function(e){
+      var n=document.querySelectorAll('.tab').length;
+      if(e.key==='ArrowDown'||e.key==='ArrowRight'){e.preventDefault();go((i+1)%n,true);}
+      if(e.key==='ArrowUp'||e.key==='ArrowLeft'){e.preventDefault();go((i+n-1)%n,true);}
+    };
+  });
+}
+function renderPanel(i){
+  var p=P[i], k=pic[i], it=p.img[k];
+  var h='<div class="pics"><div class="big">'+imgHTML(it)
+   +'<button class="zoom" type="button" data-z="'+i+'"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm-1 2h2v2h2v2h-2v2H9v-2H7V9h2z"/></svg>Ampliar</button></div>'
+   +'<div class="thumbs">'+p.img.map(function(m,j){return '<button type="button" class="th" data-t="'+j+'" aria-pressed="'+(j===k)+'">'+imgHTML(m)+'<span>'+m.t+'</span></button>';}).join('')+'</div></div>'
+   +'<div class="info"><h2>'+p.nombre+'</h2><p class="sub">'+p.sub+'</p><ul class="q">'
+   +p.q.map(function(x){return '<li><span class="ic">'+IC[x.k]+'</span><span><b>'+x.k+'</b>'+x.t+'</span></li>';}).join('')
+   +'</ul><p class="aviso">'+p.aviso+'</p></div>';
+  var pan=$('pan'+i); pan.innerHTML=h;
+  pan.querySelectorAll('.th').forEach(function(b){ b.onclick=function(){ pic[i]=+b.dataset.t; renderPanel(i); pan.querySelector('.th[data-t="'+pic[i]+'"]').focus(); }; });
+  pan.querySelector('.zoom').onclick=function(e){ openLB(i*2+pic[i], e.currentTarget); };
+}
+function renderCmp(){
+  var h='<p class="lead">Comparen los cuatro productos. ¿Qué tienen en común? ¿En qué se diferencian?</p><div class="grid4">'
+   +P.map(function(p,i){return '<div class="c4"><div class="im">'+imgHTML(p.img[0])+'</div><b>'+p.nombre+'</b></div>';}).join('')
+   +'</div><div class="cq"><div><b>Materiales</b>¿Qué materiales se repiten?</div><div><b>Formas</b>¿Cuáles son rígidos y cuáles flexibles?</div><div><b>Cierres</b>¿Qué sistemas de cierre usan?</div></div>';
+  $('pan4').innerHTML=h;
+}
+function go(i,focus){
+  sel=i;
+  document.querySelectorAll('.tab').forEach(function(b,k){ b.setAttribute('aria-selected',k===i); b.tabIndex=k===i?0:-1; });
+  document.querySelectorAll('.panel').forEach(function(p,k){ p.classList.toggle('on',k===i); });
+  if(i<4) renderPanel(i); else renderCmp();
+  if(focus) $('tab'+i).focus();
+}
+/* Lupa: amplía de verdad, recorre las 8 imágenes, cierra con botón o Escape */
+function allImgs(){ var a=[]; P.forEach(function(p){ p.img.forEach(function(m){ a.push({m:m,n:p.nombre}); }); }); return a; }
+function openLB(idx, from){ lastFocus=from||document.activeElement; lbList=allImgs(); lbIdx=idx; showLB(); $('lb').classList.add('on'); $('lbclose').focus(); }
+function showLB(){ var x=lbList[lbIdx]; $('lbt').textContent=x.n+' · '+x.m.t+' ('+(lbIdx+1)+' de '+lbList.length+')'; $('lbimg').innerHTML=imgHTML(x.m); }
+function closeLB(){ $('lb').classList.remove('on'); if(lastFocus) lastFocus.focus(); }
+$('lbclose').onclick=closeLB;
+$('lbprev').onclick=function(){ lbIdx=(lbIdx+lbList.length-1)%lbList.length; showLB(); };
+$('lbnext').onclick=function(){ lbIdx=(lbIdx+1)%lbList.length; showLB(); };
+document.addEventListener('keydown',function(e){
+  if(!$('lb').classList.contains('on')) return;
+  if(e.key==='Escape'){e.preventDefault();closeLB();}
+  if(e.key==='ArrowRight') $('lbnext').click();
+  if(e.key==='ArrowLeft') $('lbprev').click();
+  if(e.key==='Tab'){ // foco atrapado en la lupa
+    var f=[$('lbprev'),$('lbnext'),$('lbclose')], i=f.indexOf(document.activeElement);
+    e.preventDefault(); f[(i+(e.shiftKey?f.length-1:1))%f.length].focus();
+  }
+});
+build(); go(0,false);
+})();
+</script>
+</body>
+</html>

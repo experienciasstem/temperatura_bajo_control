@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Hacia dónde se transfiere el calor? · Temperatura bajo control</title>
+<style>
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-400.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-600.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-700.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-800.css');
+:root{--azul:#153244;--verde1:#8DE2D6;--verde2:#79C7C3;--amarillo:#FFCC00;--fondo:#F2F7F8;--borde:#C9D9DE;--texto2:#3E5868;--ok:#0F524F;--okbg:#E3F7F3;--mal:#8A1C1C;--malbg:#FDECEC;
+  --font:'Archivo',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:transparent;font-family:var(--font);color:var(--azul)}
+button{font-family:inherit}
+:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+[hidden]{display:none!important}
+.app{max-width:980px;height:500px;margin:0 auto;background:#fff;border:2px solid var(--verde2);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px;background:var(--azul);color:#fff;min-height:54px}
+.top h1{margin:0;font-size:20px;font-weight:800}
+.sit{display:flex;gap:6px}
+.sit button{display:flex;align-items:center;gap:6px;border:2px solid var(--verde2);background:transparent;color:#fff;border-radius:999px;padding:5px 12px;font-size:15px;font-weight:700;cursor:pointer}
+.sit button[aria-selected="true"]{background:var(--verde1);color:var(--azul);border-color:var(--verde1)}
+.sit .ck{width:18px;height:18px;border-radius:50%;border:2px solid currentColor;display:inline-flex;align-items:center;justify-content:center}
+.body{flex:1;display:grid;grid-template-columns:1.05fr 1fr;gap:14px;padding:10px 14px;min-height:0}
+.left{display:flex;flex-direction:column;gap:6px;min-height:0}
+.left h2{margin:0;font-size:18px;font-weight:800;line-height:1.2}
+.scene{flex:1;min-height:0;border:2px solid var(--borde);border-radius:12px;background:var(--fondo);position:relative;overflow:hidden}
+.scene svg{width:100%;height:100%;display:block}
+.ilus{font-size:13px;color:var(--texto2)}
+.right{display:flex;flex-direction:column;gap:8px;min-height:0}
+.q{font-size:16.5px;font-weight:700;margin:0;line-height:1.3}
+.q .n{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:var(--azul);color:#fff;font-size:13px;margin-right:6px}
+.pick{display:grid;grid-template-columns:auto 1fr;gap:6px 8px;align-items:center}
+.pick .lbl{font-size:15px;font-weight:700;color:var(--texto2)}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:2px solid var(--borde);background:#fff;border-radius:999px;padding:5px 12px;font-size:15px;font-weight:700;color:var(--azul);cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--azul);background:var(--azul);color:#fff}
+.chip:disabled{opacity:.4;cursor:not-allowed}
+.mc{display:flex;flex-direction:column;gap:6px}
+.mc label{display:flex;gap:8px;align-items:flex-start;border:2px solid var(--borde);border-radius:10px;padding:6px 10px;font-size:15.5px;line-height:1.25;cursor:pointer;background:#fff}
+.mc input{margin-top:3px;accent-color:var(--azul);width:18px;height:18px;flex:none}
+.mc label:has(input:checked){border-color:var(--azul);background:var(--fondo)}
+.fb{border-radius:10px;padding:8px 12px;font-size:15.5px;line-height:1.3}
+.fb.ok{background:var(--okbg);border-left:6px solid var(--verde2);color:var(--ok)}
+.fb.mal{background:var(--malbg);border-left:6px solid var(--mal);color:var(--mal)}
+.fb b{display:block}
+.bar{display:flex;gap:8px;justify-content:flex-end;margin-top:auto}
+.btn{display:inline-flex;align-items:center;gap:6px;font-size:16px;font-weight:800;border-radius:10px;padding:8px 14px;border:2px solid var(--azul);cursor:pointer;min-height:42px;background:#fff;color:var(--azul)}
+.btn.pri{background:var(--azul);color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.region{cursor:pointer}
+.region:focus{outline:none}
+.region:focus-visible .hl,.region.sel .hl{stroke:#153244;stroke-width:4;stroke-dasharray:7 5}
+@media (max-width:860px){.body{grid-template-columns:1fr 1fr;gap:10px}.q{font-size:15.5px}.mc label{font-size:14.5px;padding:5px 8px}.fb{font-size:14.5px}.sit .t{display:none}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <h1>¿Hacia dónde se transfiere el calor?</h1>
+    <div class="sit" role="tablist" aria-label="Situaciones" id="sit"></div>
+  </header>
+  <div class="body">
+    <div class="left">
+      <h2 id="title"></h2>
+      <div class="scene" id="scene"></div>
+      <div class="ilus">Temperaturas aproximadas, solo para comparar.</div>
+    </div>
+    <div class="right">
+      <p class="q"><span class="n">1</span><span id="q1">Indiquen con la flecha en qué sentido se transfiere el calor.</span></p>
+      <div class="pick">
+        <span class="lbl" id="lsale">Sale de</span><div class="opts" role="group" aria-labelledby="lsale" id="from"></div>
+        <span class="lbl" id="lllega">Llega a</span><div class="opts" role="group" aria-labelledby="lllega" id="to"></div>
+      </div>
+      <p class="q"><span class="n">2</span><span id="q2"></span></p>
+      <div class="mc" role="radiogroup" aria-labelledby="q2" id="mc"></div>
+      <div id="fb" aria-live="polite"></div>
+      <div class="bar">
+        <button class="btn" type="button" id="retry" hidden>Volver a intentar</button>
+        <button class="btn pri" type="button" id="check">Revisar</button>
+        <button class="btn pri" type="button" id="next" hidden>Siguiente situación</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+var F='font-family="Archivo,Arial,sans-serif"';
+function tag(x,y,txt,temp){ var w=Math.max(txt.length,temp.length)*8.6+20; return '<g><rect x="'+(x-w/2)+'" y="'+(y-22)+'" width="'+w+'" height="44" rx="8" fill="#fff" stroke="#153244" stroke-width="1.5"/><text x="'+x+'" y="'+(y-4)+'" text-anchor="middle" '+F+' font-size="15" font-weight="800" fill="#153244">'+txt+'</text><text x="'+x+'" y="'+(y+15)+'" text-anchor="middle" '+F+' font-size="14" font-weight="600" fill="#3E5868">'+temp+'</text></g>'; }
+/* Cada escena: regiones con nombre, temperatura y punto de anclaje para la flecha */
+var S=[
+ {titulo:'Una botella fría con funda en un día de calor',
+  regiones:{aire:{n:'El aire del ambiente',c:'Aire',t:'28 °C',a:[70,110]}, agua:{n:'El agua de la botella',c:'Agua',t:'6 °C',a:[262,170]}},
+  correcta:['aire','agua'], material:'la funda de la botella',
+  q2:'¿Qué función cumple la funda de la botella?',
+  op:[{t:'Hace más lenta la transferencia de calor del aire hacia el agua.',ok:true},
+      {t:'Impide que pase el calor: el agua ya no se calienta.',fb:'La funda no impide del todo la transferencia: el agua se calienta igual, pero más despacio.'},
+      {t:'Le pasa frío al agua para que se mantenga fría.',fb:'El frío no es algo que se transfiere. Lo que se transfiere es calor, desde lo que está a mayor temperatura.'}],
+  bien:'El calor pasa del aire, que está a mayor temperatura, al agua fría. La funda es un material aislante: hace que ese paso sea más lento y por eso el agua tarda más en calentarse.',
+  dibujo:function(){ return ''
+   +'<rect x="0" y="0" width="420" height="300" fill="#FFF4D6"/>'
+   +'<circle cx="60" cy="50" r="26" fill="#FFCC00" stroke="#E0A800" stroke-width="2"/>'
+   +'<g class="region" data-r="aire" tabindex="-1"><rect class="hl" x="6" y="86" width="150" height="190" rx="14" fill="transparent" stroke="transparent"/>'+tag(82,232,'Aire','28 °C')+'</g>'
+   +'<g class="region" data-r="agua" tabindex="-1"><rect class="hl" x="205" y="30" width="120" height="250" rx="14" fill="transparent" stroke="transparent"/>'
+   +'<rect x="246" y="38" width="38" height="24" rx="4" fill="#153244"/>'
+   +'<path d="M248 62 h34 v10 c0 6 14 10 14 22 v160 c0 8 -6 12 -14 12 h-34 c-8 0 -14 -4 -14 -12 v-160 c0 -12 14 -16 14 -22z" fill="#BFEFE8" stroke="#153244" stroke-width="3"/>'
+   +'<path d="M231 120 h102 v130 c0 12 -8 18 -18 18 h-66 c-10 0 -18 -6 -18 -18z" fill="#79C7C3" stroke="#153244" stroke-width="3"/>'
+   +'<path d="M231 140 h102 M231 160 h102 M231 180 h102 M231 200 h102 M231 220 h102 M231 240 h102" stroke="#153244" stroke-opacity=".25" stroke-width="2"/>'
+   +'<text x="282" y="290" text-anchor="middle" '+F+' font-size="14" font-weight="700" fill="#3E5868">funda</text>'
+   +tag(282,94,'Agua','6 °C')+'</g>'; }},
+ {titulo:'Una sartén caliente con mango protegido',
+  regiones:{fondo:{n:'El fondo de la sartén',c:'Fondo',t:'180 °C',a:[110,170]}, mango:{n:'El mango y la mano',c:'Mango y mano',t:'25 °C',a:[350,150]}},
+  correcta:['fondo','mango'], material:'la protección del mango',
+  q2:'¿Qué función cumple la protección del mango?',
+  op:[{t:'Hace que el calor llegue más despacio a la mano.',ok:true},
+      {t:'Conduce el calor más rápido para que el mango se enfríe.',fb:'Un material que conduce rápido haría llegar el calor antes a la mano. La protección es de material aislante.'},
+      {t:'Hace que la sartén no se caliente.',fb:'La sartén se calienta igual sobre el fuego. La protección actúa entre el mango y la mano.'}],
+  bien:'El calor se transfiere desde el fondo caliente hacia el mango y la mano, que están a menor temperatura. El mango de metal conduce el calor; la protección aislante hace más lenta la llegada a la mano, aunque no la impide por completo.',
+  dibujo:function(){ return ''
+   +'<rect x="0" y="0" width="420" height="300" fill="#F2F7F8"/>'
+   +'<rect x="20" y="236" width="190" height="40" rx="6" fill="#3E5868"/>'
+   +'<path d="M50 236 q8 -18 0 -30 q14 10 10 30 M95 236 q8 -22 0 -36 q16 12 10 36 M140 236 q8 -18 0 -30 q14 10 10 30" fill="#E8743B"/>'
+   +'<g class="region" data-r="fondo" tabindex="-1"><rect class="hl" x="12" y="150" width="210" height="80" rx="14" fill="transparent" stroke="transparent"/>'
+   +'<path d="M28 172 h176 l-10 34 h-156z" fill="#5E6B73" stroke="#153244" stroke-width="3"/>'+tag(116,128,'Fondo','180 °C')+'</g>'
+   +'<g class="region" data-r="mango" tabindex="-1"><rect class="hl" x="200" y="150" width="212" height="70" rx="14" fill="transparent" stroke="transparent"/>'
+   +'<rect x="204" y="178" width="70" height="12" fill="#AEB8BF" stroke="#153244" stroke-width="2"/>'
+   +'<rect x="272" y="172" width="120" height="24" rx="12" fill="#153244"/>'
+   +'<text x="332" y="226" text-anchor="middle" '+F+' font-size="14" font-weight="700" fill="#3E5868">protección</text>'
+   +'<path d="M330 172 q10 -30 40 -26 q20 4 18 24" fill="#F2C9A5" stroke="#153244" stroke-width="2"/>'
+   +tag(350,112,'Mango y mano','25 °C')+'</g>'; }},
+ {titulo:'Una olla caliente sobre una base de corcho',
+  regiones:{olla:{n:'La olla con comida',c:'Olla',t:'70 °C',a:[210,120]}, mesa:{n:'La mesa',c:'Mesa',t:'22 °C',a:[210,262]}},
+  correcta:['olla','mesa'], material:'la base de corcho',
+  q2:'¿Qué función cumple la base de corcho?',
+  op:[{t:'Hace más lenta la transferencia de calor de la olla hacia la mesa.',ok:true},
+      {t:'Pasa frío desde la mesa hacia la olla.',fb:'El frío no se transfiere. El calor va desde la olla, que tiene mayor temperatura, hacia la mesa.'},
+      {t:'Detiene por completo el paso del calor.',fb:'El corcho es aislante: reduce la rapidez de la transferencia, pero no la detiene del todo.'}],
+  bien:'El calor se transfiere desde la olla caliente hacia la mesa, que está a menor temperatura. El corcho es un material aislante: hace que el calor pase más despacio, protege la mesa y la comida tarda más en enfriarse por abajo.',
+  dibujo:function(){ return ''
+   +'<rect x="0" y="0" width="420" height="300" fill="#F2F7F8"/>'
+   +'<g class="region" data-r="olla" tabindex="-1"><rect class="hl" x="90" y="40" width="240" height="160" rx="14" fill="transparent" stroke="transparent"/>'
+   +'<path d="M120 90 h180 v90 c0 10 -8 16 -18 16 h-144 c-10 0 -18 -6 -18 -16z" fill="#AEB8BF" stroke="#153244" stroke-width="3"/>'
+   +'<rect x="110" y="80" width="200" height="14" rx="5" fill="#5E6B73"/>'
+   +'<path d="M175 70 q6 -12 0 -24 M210 70 q6 -12 0 -24 M245 70 q6 -12 0 -24" stroke="#3E5868" stroke-width="3" fill="none"/>'
+   +tag(210,140,'Olla','70 °C')+'</g>'
+   +'<rect x="110" y="198" width="200" height="22" rx="4" fill="#C99563" stroke="#153244" stroke-width="2"/>'
+   +'<circle cx="140" cy="206" r="2" fill="#8C5A2B"/><circle cx="190" cy="212" r="2" fill="#8C5A2B"/><circle cx="250" cy="205" r="2" fill="#8C5A2B"/><circle cx="285" cy="213" r="2" fill="#8C5A2B"/>'
+   +'<text x="345" y="214" '+F+' font-size="14" font-weight="700" fill="#3E5868">corcho</text>'
+   +'<g class="region" data-r="mesa" tabindex="-1"><rect class="hl" x="6" y="222" width="408" height="72" rx="10" fill="transparent" stroke="transparent"/>'
+   +'<rect x="10" y="222" width="400" height="18" fill="#D9C4A3" stroke="#153244" stroke-width="2"/>'
+   +tag(70,266,'Mesa','22 °C')+'</g>'; }}
+];
+var $=function(i){return document.getElementById(i);};
+var cur=0, res=S.map(function(){return {from:null,to:null,op:null,done:false};});
+function arrow(sc,a,b){
+  var p=sc.regiones[a].a, q=sc.regiones[b].a;
+  var dx=q[0]-p[0], dy=q[1]-p[1], L=Math.sqrt(dx*dx+dy*dy), ux=dx/L, uy=dy/L;
+  var ex=q[0]-ux*6, ey=q[1]-uy*6, hx=ex-ux*22, hy=ey-uy*22, nx=-uy, ny=ux;
+  return '<g aria-hidden="true"><line x1="'+p[0]+'" y1="'+p[1]+'" x2="'+hx+'" y2="'+hy+'" stroke="#FFCC00" stroke-width="13" stroke-linecap="round"/>'
+   +'<line x1="'+p[0]+'" y1="'+p[1]+'" x2="'+hx+'" y2="'+hy+'" stroke="#153244" stroke-width="7" stroke-linecap="round"/>'
+   +'<path d="M'+ex+' '+ey+' L'+(hx+nx*15)+' '+(hy+ny*15)+' L'+(hx-nx*15)+' '+(hy-ny*15)+'z" fill="#153244" stroke="#FFCC00" stroke-width="3"/>'
+   +'<text x="'+((p[0]+hx)/2+nx*20)+'" y="'+((p[1]+hy)/2+ny*20+5)+'" text-anchor="middle" '+F+' font-size="15" font-weight="800" fill="#153244" stroke="#fff" stroke-width="4" paint-order="stroke">calor</text></g>';
+}
+function render(){
+  var sc=S[cur], r=res[cur];
+  $('sit').innerHTML=S.map(function(s,i){return '<button role="tab" type="button" aria-selected="'+(i===cur)+'" data-i="'+i+'"><span class="ck" aria-hidden="true">'+(res[i].allOk?'<svg width="10" height="10" viewBox="0 0 24 24"><path fill="currentColor" d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>':'')+'</span><span class="t">Situación </span>'+(i+1)+(res[i].allOk?'<span style="position:absolute;width:1px;height:1px;overflow:hidden"> (resuelta)</span>':'')+'</button>';}).join('');
+  $('sit').querySelectorAll('button').forEach(function(b){ b.onclick=function(){ cur=+b.dataset.i; render(); }; });
+  $('title').textContent=sc.titulo;
+  var svg='<svg viewBox="0 0 420 300" preserveAspectRatio="xMidYMid meet" role="img" aria-label="'+sc.titulo+'. '+Object.keys(sc.regiones).map(function(k){return sc.regiones[k].n+': '+sc.regiones[k].t;}).join('. ')+(r.from&&r.to?'. Flecha de calor desde '+sc.regiones[r.from].n.toLowerCase()+' hacia '+sc.regiones[r.to].n.toLowerCase():'')+'">'+sc.dibujo()+(r.from&&r.to?arrow(sc,r.from,r.to):'')+'</svg>';
+  $('scene').innerHTML=svg;
+  $('scene').querySelectorAll('.region').forEach(function(g){
+    var k=g.dataset.r; if (k===r.from||k===r.to) g.classList.add('sel');
+    g.onclick=function(){ if(r.done) return; if(!r.from||(r.from&&r.to)){ r.from=k; r.to=null; } else if(k!==r.from){ r.to=k; } clearFb(); render(); };
+  });
+  var keys=Object.keys(sc.regiones);
+  function chips(which){ return keys.map(function(k){ var on=r[which]===k, dis=r.done||(which==='to'&&r.from===k)||(which==='from'&&r.to===k&&false); return '<button type="button" class="chip" data-k="'+k+'" aria-pressed="'+on+'"'+(dis?' disabled':'')+' aria-label="'+sc.regiones[k].n+'">'+sc.regiones[k].c+'</button>'; }).join(''); }
+  $('from').innerHTML=chips('from'); $('to').innerHTML=chips('to');
+  $('from').querySelectorAll('.chip').forEach(function(c){ c.onclick=function(){ r.from=c.dataset.k; if(r.to===r.from) r.to=null; clearFb(); render(); $('from').querySelector('[data-k="'+r.from+'"]').focus(); }; });
+  $('to').querySelectorAll('.chip').forEach(function(c){ c.onclick=function(){ r.to=c.dataset.k; clearFb(); render(); $('to').querySelector('[data-k="'+r.to+'"]').focus(); }; });
+  $('q2').textContent=sc.q2;
+  $('mc').innerHTML=sc.op.map(function(o,i){return '<label><input type="radio" name="op'+cur+'" value="'+i+'"'+(r.op===i?' checked':'')+(r.done?' disabled':'')+'><span>'+o.t+'</span></label>';}).join('');
+  $('mc').querySelectorAll('input').forEach(function(inp){ inp.onchange=function(){ r.op=+inp.value; clearFb(); }; });
+  $('check').hidden=r.done; $('retry').hidden=!r.done||r.allOk; $('next').hidden=!(r.done&&r.allOk&&cur<S.length-1);
+  if (r.done) showFb(); else $('fb').innerHTML='';
+}
+function clearFb(){ $('fb').innerHTML=''; }
+function showFb(){
+  var sc=S[cur], r=res[cur], h='';
+  var dirOk = r.from===sc.correcta[0] && r.to===sc.correcta[1];
+  var op=sc.op[r.op];
+  if (dirOk && op.ok){ h='<div class="fb ok"><b>¡Bien!</b>'+sc.bien+'</div>'; }
+  else {
+    var m=[];
+    if (!dirOk) m.push(r.from===sc.correcta[1] ? 'Revisen el sentido de la flecha: el calor se transfiere desde lo que tiene mayor temperatura hacia lo que tiene menor temperatura. Comparen las temperaturas.' : 'Revisen la flecha: comparen las temperaturas de cada parte.');
+    if (!op.ok) m.push(op.fb);
+    if (dirOk) m.unshift('La flecha está bien.');
+    if (op.ok) m.push('La función del material está bien.');
+    h='<div class="fb mal"><b>Revisen su respuesta</b>'+m.join(' ')+'</div>';
+  }
+  $('fb').innerHTML=h;
+}
+$('check').onclick=function(){
+  var sc=S[cur], r=res[cur];
+  if (!r.from||!r.to){ $('fb').innerHTML='<div class="fb mal"><b>Falta la flecha</b>Elijan de dónde sale y a dónde llega el calor.</div>'; return; }
+  if (r.op===null){ $('fb').innerHTML='<div class="fb mal"><b>Falta elegir</b>Elijan qué función cumple '+sc.material+'.</div>'; return; }
+  r.done=true; r.allOk = r.from===sc.correcta[0] && r.to===sc.correcta[1] && sc.op[r.op].ok;
+  render(); $(r.allOk?(cur<S.length-1?'next':'sit'):'retry').focus && (r.allOk && cur<S.length-1 ? $('next').focus() : (!r.allOk ? $('retry').focus() : null));
+};
+$('retry').onclick=function(){ var r=res[cur]; r.done=false; r.allOk=false; render(); $('from').querySelector('.chip').focus(); };
+$('next').onclick=function(){ cur=Math.min(S.length-1,cur+1); render(); $('title').focus(); };
+$('title').tabIndex=-1;
+render();
+})();
+</script>
+</body>
+</html>
