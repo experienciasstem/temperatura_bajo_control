@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El mercado de los inventores · Temperatura bajo control</title>
+<style>
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-400.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-600.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-700.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-800.css');
+:root{
+  --azul:#153244; --verde1:#8DE2D6; --verde2:#79C7C3; --amarillo:#FFCC00; --blanco:#FFFFFF;
+  --fondo:#F2F7F8; --borde:#C9D9DE; --texto2:#3E5868; --error:#9B1C1C; --errorbg:#FDECEC; --okbg:#E3F6F3;
+  --font:'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:transparent;font-family:var(--font);color:var(--azul)}
+button,input,select{font-family:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+.app{position:relative;max-width:980px;height:500px;margin:0 auto;background:#fff;border:2px solid var(--verde2);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;align-items:center;gap:12px;padding:8px 14px;background:var(--azul);color:#fff;min-height:54px}
+.top h1{margin:0;font-size:19px;font-weight:800;flex:1;white-space:nowrap}
+.steps{display:flex;gap:6px;list-style:none;margin:0;padding:0}
+.steps button{display:flex;align-items:center;gap:6px;border:2px solid var(--verde2);background:transparent;color:#fff;border-radius:999px;padding:4px 11px 4px 5px;font-size:14px;font-weight:700;cursor:pointer}
+.steps .n{display:inline-flex;align-items:center;justify-content:center;width:23px;height:23px;border-radius:50%;background:var(--verde2);color:var(--azul);font-size:13px;font-weight:800}
+.steps button[aria-current="step"]{background:var(--verde1);color:var(--azul);border-color:var(--verde1)}
+.steps button[aria-current="step"] .n{background:var(--azul);color:#fff}
+.steps button:disabled{opacity:.45;cursor:not-allowed}
+.gear{border:2px solid var(--amarillo);background:transparent;color:var(--amarillo);border-radius:10px;padding:5px 10px;font-size:14px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px}
+.gear svg{width:16px;height:16px}
+.main{flex:1;position:relative;overflow:hidden}
+.screen{position:absolute;inset:0;padding:12px 18px 6px;display:none;flex-direction:column;gap:10px}
+.screen.on{display:flex}
+.consigna{margin:0;font-size:17px;line-height:1.38}
+.hint{font-size:15px;color:var(--texto2);line-height:1.35}
+.msg{font-size:15px;font-weight:700;color:var(--error);min-height:20px}
+input[type=text],input[type=number]{font-size:17px;padding:6px 10px;border:2px solid var(--borde);border-radius:8px;background:#fff;min-height:40px}
+input:focus{border-color:var(--azul);outline:none;box-shadow:0 0 0 3px rgba(141,226,214,.7)}
+input.err{border-color:var(--error);background:var(--errorbg)}
+label.lbl{font-size:16px;font-weight:800}
+.budget{display:flex;align-items:center;gap:10px;background:var(--azul);color:#fff;border-radius:12px;padding:8px 14px}
+.budget b{font-size:28px;font-weight:800;color:var(--amarillo)}
+.budget span{font-size:15px;line-height:1.25}
+.paper{display:flex;gap:12px;align-items:flex-start;border-left:6px solid var(--amarillo);background:#FFF8D6;border-radius:10px;padding:9px 14px;font-size:16px;line-height:1.38}
+.paper svg{flex:none;width:30px;height:30px}
+.intro{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;flex:1;min-height:0}
+.col{display:flex;flex-direction:column;gap:10px;min-height:0}
+ol.pasos{margin:0;padding-left:22px;font-size:16px;line-height:1.4}
+ol.pasos li{margin-bottom:4px}
+/* Catálogo */
+.cat{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex:1;min-height:0;align-content:start}
+.card{border:2px solid var(--borde);border-radius:12px;padding:8px 10px;display:flex;gap:10px;align-items:center;background:var(--fondo);min-height:0}
+.card svg.sw{width:62px;height:62px;flex:none;border-radius:8px}
+.card h3{margin:0;font-size:17px;font-weight:800;line-height:1.15}
+.card p{margin:2px 0 0;font-size:14px;color:var(--texto2);line-height:1.3}
+.cost{display:inline-flex;align-items:center;gap:4px;margin-top:4px;background:var(--azul);color:#fff;border-radius:999px;padding:2px 10px;font-size:14px;font-weight:800}
+.cost b{color:var(--amarillo)}
+.empty{grid-column:1/-1;padding:18px;text-align:center;color:var(--texto2);font-size:16px;border:2px dashed var(--borde);border-radius:12px}
+/* Pedido */
+.order{display:grid;grid-template-columns:1.55fr 1fr;gap:14px;flex:1;min-height:0}
+table.ped{width:100%;border-collapse:collapse;font-size:15px}
+table.ped th{background:var(--azul);color:#fff;font-weight:700;padding:5px 8px;text-align:left;font-size:14px}
+table.ped td{border-bottom:1px solid var(--borde);padding:3px 8px;vertical-align:middle}
+table.ped td.num,table.ped th.num{text-align:right;font-variant-numeric:tabular-nums}
+.mat{display:flex;align-items:center;gap:8px;font-weight:800;line-height:1.1}
+.mat svg{width:30px;height:30px;flex:none;border-radius:5px}
+.mat small{display:block;font-weight:600;color:var(--texto2);font-size:13px}
+.qty{display:flex;align-items:center;gap:4px}
+.qty button{width:32px;height:32px;border:2px solid var(--azul);background:#fff;border-radius:7px;cursor:pointer;font-size:18px;font-weight:800;line-height:1;display:flex;align-items:center;justify-content:center}
+.qty button:disabled{opacity:.3;cursor:not-allowed}
+.qty input{width:52px;text-align:center;font-weight:800;min-height:32px;padding:2px 4px;font-size:16px}
+.hid{color:var(--texto2);font-weight:700}
+.panel{border:2px solid var(--borde);border-radius:12px;padding:10px 12px;background:var(--fondo);display:flex;flex-direction:column;gap:8px;min-height:0}
+.panel h2{margin:0;font-size:17px;font-weight:800}
+.ant{display:flex;align-items:center;gap:8px}
+.ant input{width:90px;text-align:center;font-weight:800}
+.tot{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:16px}
+.tot b{font-variant-numeric:tabular-nums;text-align:right}
+.tot .big{font-size:19px}
+.fb{border-radius:10px;padding:8px 10px;font-size:15px;line-height:1.35}
+.fb.ok{background:var(--okbg);border-left:5px solid var(--verde2)}
+.fb.rev{background:#FFF8D6;border-left:5px solid var(--amarillo)}
+.fb.over{background:var(--errorbg);border-left:5px solid var(--error);color:var(--error);font-weight:700}
+.meter{height:14px;border-radius:999px;background:#fff;border:2px solid var(--borde);overflow:hidden;position:relative}
+.meter i{position:absolute;left:0;top:0;bottom:0;background:var(--verde2)}
+.meter i.over{background:var(--error)}
+/* Resumen */
+.sum{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;flex:1;min-height:0}
+.ok-badge{display:inline-flex;align-items:center;gap:6px;background:var(--verde1);font-weight:800;font-size:15px;border-radius:999px;padding:3px 12px;align-self:flex-start}
+/* Pie */
+.bot{display:flex;align-items:center;gap:10px;padding:7px 16px;border-top:2px solid var(--fondo);min-height:56px}
+.btn{display:inline-flex;align-items:center;gap:8px;font-size:16px;font-weight:800;border-radius:10px;padding:8px 15px;border:2px solid var(--azul);cursor:pointer;min-height:42px;background:#fff;color:var(--azul)}
+.btn.pri{background:var(--azul);color:#fff}
+.btn.acc{background:var(--amarillo);border-color:var(--amarillo)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn svg{width:18px;height:18px}
+.btn.sm{font-size:14px;min-height:34px;padding:5px 10px}
+.spacer{flex:1}
+/* Docente */
+.doc{position:absolute;inset:0;background:#fff;z-index:8;display:none;flex-direction:column}
+.doc.on{display:flex}
+.doc .dtop{display:flex;align-items:center;gap:10px;padding:8px 14px;background:var(--amarillo);min-height:54px}
+.doc .dtop h2{margin:0;font-size:18px;font-weight:800;flex:1}
+.doc .dbody{flex:1;padding:8px 14px;display:flex;flex-direction:column;gap:6px;min-height:0}
+table.cfg{width:100%;border-collapse:collapse;font-size:14px}
+table.cfg th{text-align:left;font-size:13px;padding:3px 5px;border-bottom:2px solid var(--azul)}
+table.cfg td{padding:1px 5px;border-bottom:1px solid var(--borde)}
+table.cfg input[type=text],table.cfg input[type=number]{font-size:14px;min-height:28px;padding:2px 6px;width:100%}
+table.cfg input.c{width:62px;text-align:center}
+table.cfg input[type=checkbox]{width:20px;height:20px}
+.xbtn{border:none;background:none;cursor:pointer;color:var(--error);font-weight:800;font-size:13px;text-decoration:underline}
+.modal{position:absolute;inset:0;background:rgba(21,50,68,.55);display:none;align-items:center;justify-content:center;z-index:9}
+.modal.on{display:flex}
+.mbox{background:#fff;border-radius:14px;max-width:520px;padding:16px 20px;border-top:6px solid var(--verde1)}
+.mbox h2{margin:0 0 8px;font-size:19px}
+.mbox p{margin:0 0 12px;font-size:16px;line-height:1.4}
+.mbtns{display:flex;justify-content:flex-end;gap:10px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:860px){
+  .steps .t{display:none}.steps button{padding:4px 6px}
+  .cat{grid-template-columns:repeat(2,1fr)}
+  .card svg.sw{width:48px;height:48px}.card h3{font-size:16px}
+  .order{grid-template-columns:1.45fr 1fr;gap:10px}
+  table.ped{font-size:14px}.mat svg{display:none}
+  .consigna{font-size:16px}
+  .intro,.sum{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <h1>El mercado de los inventores</h1>
+    <ol class="steps" aria-label="Pasos">
+      <li><button type="button" data-go="0"><span class="n">1</span><span class="t">Equipo</span></button></li>
+      <li><button type="button" data-go="1"><span class="n">2</span><span class="t">Catálogo</span></button></li>
+      <li><button type="button" data-go="2"><span class="n">3</span><span class="t">Pedido</span></button></li>
+      <li><button type="button" data-go="3"><span class="n">4</span><span class="t">Descarga</span></button></li>
+    </ol>
+    <button type="button" class="gear" id="openDoc" aria-label="Configuración docente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>Docente</button>
+  </header>
+
+  <main class="main">
+    <!-- 1 Equipo -->
+    <section class="screen on" id="s0" aria-labelledby="h0">
+      <h2 id="h0" class="sr">Equipo</h2>
+      <div class="intro">
+        <div class="col">
+          <p class="consigna">En este mercado eligen los materiales para el portabotellas. Cada equipo cuenta con el mismo presupuesto ficticio: no es dinero real y no hace falta gastarlo todo.</p>
+          <ol class="pasos">
+            <li>Consulten las condiciones acordadas en el desafío 1 y el catálogo del desafío 3.</li>
+            <li>Revisen en el catálogo de este mercado los materiales, sus medidas y sus costos.</li>
+            <li>Armen el pedido del diseño que eligieron, anticipen el costo y compruébenlo.</li>
+            <li>Descarguen el «Pedido de materiales» y compártanlo con el docente.</li>
+          </ol>
+          <div class="row" style="display:flex;gap:10px;align-items:center;margin-top:auto">
+            <label class="lbl" for="equipo">Equipo</label>
+            <input type="text" id="equipo" maxlength="40" placeholder="Nombre o número" autocomplete="off" style="flex:1">
+          </div>
+          <div class="msg" id="m0" role="alert"></div>
+        </div>
+        <div class="col">
+          <div class="budget"><b id="bAmt">20</b><span>créditos de presupuesto<br>para cada equipo</span></div>
+          <div class="paper">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="3" width="20" height="26" rx="2" fill="#fff" stroke="#153244" stroke-width="2"/><path d="M9 10h12M9 15h12M9 20h7" stroke="#153244" stroke-width="2"/><path d="M27 6l-9 16-2 4 4-2 9-16z" fill="#FFCC00" stroke="#153244" stroke-width="1.6"/></svg>
+            <div>Antes de entrar al mercado, midan la botella y dibujen dos alternativas <strong>en papel</strong>, con las cantidades y los costos estimados. Los bocetos quedan en papel: no hace falta fotografiarlos ni cargarlos acá.</div>
+          </div>
+          <p class="hint" id="cfgInfo"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 Catálogo -->
+    <section class="screen" id="s1" aria-labelledby="h1">
+      <h2 id="h1" class="sr">Catálogo</h2>
+      <p class="consigna">Observen qué materiales hay en el banco del aula, en qué unidad se entregan y cuántos créditos cuesta cada unidad.</p>
+      <div class="cat" id="cat"></div>
+    </section>
+
+    <!-- 3 Pedido -->
+    <section class="screen" id="s2" aria-labelledby="h2t">
+      <h2 id="h2t" class="sr">Pedido</h2>
+      <div class="order">
+        <div class="col">
+          <p class="consigna" style="font-size:16px">Indiquen cuántas unidades de cada material necesitan. Solo se piden unidades enteras.</p>
+          <table class="ped" aria-describedby="h2t">
+            <thead><tr><th>Material</th><th class="num">Costo</th><th>Cantidad</th><th class="num">Subtotal</th></tr></thead>
+            <tbody id="pBody"></tbody>
+          </table>
+        </div>
+        <div class="panel" aria-live="polite">
+          <h2>Antes de calcular</h2>
+          <div class="ant">
+            <label class="lbl" for="anti" style="font-size:15px">¿Cuántos créditos creen que cuesta el pedido?</label>
+          </div>
+          <div class="ant"><input type="text" inputmode="numeric" id="anti" maxlength="4" aria-describedby="antMsg"><span style="font-weight:800">créditos</span>
+            <button type="button" class="btn sm pri" id="check">Comprobar</button></div>
+          <div class="msg" id="antMsg" role="alert"></div>
+          <div id="calc" hidden>
+            <div class="tot">
+              <span>Total del pedido</span><b class="big" id="tTot">0</b>
+              <span>Presupuesto</span><b id="tBud">20</b>
+              <span>Saldo sin gastar</span><b id="tSal">20</b>
+            </div>
+            <div class="meter" aria-hidden="true" style="margin:6px 0"><i id="meter"></i></div>
+            <div class="fb" id="fb"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 Descarga -->
+    <section class="screen" id="s3" aria-labelledby="h3">
+      <h2 id="h3" class="sr">Descarga</h2>
+      <div class="sum">
+        <div class="col">
+          <span class="ok-badge"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" stroke="#153244" stroke-width="2.4" fill="none"/></svg>Pedido confirmado</span>
+          <table class="ped"><thead><tr><th>Material</th><th class="num">Cant.</th><th class="num">Subtotal</th></tr></thead><tbody id="rBody"></tbody></table>
+          <div class="tot" style="max-width:320px"><span>Total</span><b id="rTot"></b><span>Saldo sin gastar</span><b id="rSal"></b></div>
+        </div>
+        <div class="col">
+          <div class="paper"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 10h9l3 3h12v14H4z" fill="#8DE2D6" stroke="#153244" stroke-width="2"/></svg>
+            <div>Descarguen el «Pedido de materiales», guárdenlo en la carpeta compartida del equipo y compártanlo con el docente. Conserven los bocetos en papel.</div></div>
+          <button type="button" class="btn acc" id="dl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 3v12M6 10l6 6 6-6M4 20h16"/></svg>Descargar pedido</button>
+          <button type="button" class="btn" id="pr"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9V3h12v6M6 17H3v-7h18v7h-3M7 14h10v7H7z"/></svg>Imprimir o guardar como PDF</button>
+          <p class="hint">Si necesitan cambiar algo, vuelvan al paso 3: el pedido se puede editar hasta entregarlo al docente.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+      <div class="mbox"><h2 id="mt"></h2><p id="mp"></p><div class="mbtns" id="mb"></div></div>
+    </div>
+  </main>
+
+    <!-- Docente -->
+    <section class="doc" id="doc" aria-labelledby="dh" role="dialog" aria-modal="true">
+      <div class="dtop"><h2 id="dh">Configuración docente del banco de aula</h2>
+        <button type="button" class="btn sm pri" id="closeDoc">Volver al mercado</button></div>
+      <div class="dbody">
+        <p class="hint" style="margin:0;font-size:14px">Desmarquen los materiales que no haya en el banco común. Los valores iniciales son una propuesta: valídenlos con dos portabotellas de prueba antes de la actividad. Para compartir la configuración, expórtenla y que cada equipo la importe en su computadora.</p>
+        <table class="cfg"><thead><tr><th>Disp.</th><th>Material</th><th>Unidad de entrega</th><th>Créditos</th><th></th></tr></thead><tbody id="cBody"></tbody></table>
+        <div class="msg" id="cMsg" role="alert"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:auto">
+          <button type="button" class="btn sm" id="addM">Agregar material</button>
+          <button type="button" class="btn sm" id="resetM">Valores iniciales</button>
+          <span class="spacer"></span>
+          <button type="button" class="btn sm" id="expC">Exportar configuración</button>
+          <label class="btn sm" for="impC" tabindex="0" id="impLbl">Importar configuración</label>
+          <input type="file" id="impC" accept=".json,application/json" class="sr">
+        </div>
+      </div>
+    </section>
+
+  <footer class="bot">
+    <button type="button" class="btn" id="prev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M15 5l-7 7 7 7"/></svg>Anterior</button>
+    <span class="spacer"></span>
+    <span class="hint" id="botHint"></span>
+    <button type="button" class="btn pri" id="next">Siguiente<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M9 5l7 7-7 7"/></svg></button>
+  </footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+var BUDGET=20, APP='mercado-inventores-stem', VER='1.0', MAXM=8, MAXQ=20;
+var DEFAULT=[
+  {id:'tela',nombre:'Tela',unidad:'pieza de 20 × 20 cm',costo:3,disp:true,sw:'tela'},
+  {id:'carton',nombre:'Cartón corrugado',unidad:'pieza de 20 × 20 cm',costo:2,disp:true,sw:'carton'},
+  {id:'burbujas',nombre:'Plástico de burbujas',unidad:'pieza de 20 × 20 cm',costo:4,disp:true,sw:'burbujas'},
+  {id:'corcho',nombre:'Corcho',unidad:'pieza de 20 × 20 cm',costo:5,disp:true,sw:'corcho'},
+  {id:'cinta',nombre:'Cinta',unidad:'tramo de 20 cm',costo:1,disp:true,sw:'cinta'},
+  {id:'cierre',nombre:'Cierre reutilizable',unidad:'unidad',costo:3,disp:true,sw:'cierre'}
+];
+function clone(a){return JSON.parse(JSON.stringify(a));}
+var S={step:0,cat:clone(DEFAULT),q:{},anti:null,checked:false,confirmed:false,origen:'Valores iniciales'};
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+
+/* Muestras de material (dibujos simples) */
+function swatch(k,cls){
+  var c=cls?' class="'+cls+'"':'';
+  var b='<svg'+c+' viewBox="0 0 60 60" aria-hidden="true">';
+  switch(k){
+    case 'tela': return b+'<rect width="60" height="60" fill="#79C7C3"/><path d="M0 10h60M0 20h60M0 30h60M0 40h60M0 50h60" stroke="#5aa9a5" stroke-width="3"/><path d="M10 0v60M20 0v60M30 0v60M40 0v60M50 0v60" stroke="#8DE2D6" stroke-width="2"/></svg>';
+    case 'carton': return b+'<rect width="60" height="60" fill="#C9A26B"/><path d="M0 8q7.5-8 15 0t15 0 15 0 15 0M0 20q7.5-8 15 0t15 0 15 0 15 0M0 32q7.5-8 15 0t15 0 15 0 15 0M0 44q7.5-8 15 0t15 0 15 0 15 0M0 56q7.5-8 15 0t15 0 15 0 15 0" stroke="#9c7643" stroke-width="2.5" fill="none"/></svg>';
+    case 'burbujas': var s=b+'<rect width="60" height="60" fill="#E8F4F6"/>'; for(var y=8;y<60;y+=14)for(var x=(y%28?8:15);x<60;x+=14)s+='<circle cx="'+x+'" cy="'+y+'" r="5.5" fill="#fff" stroke="#9bb8c2" stroke-width="1.6"/>'; return s+'</svg>';
+    case 'corcho': var t=b+'<rect width="60" height="60" fill="#B8865B"/>'; var p=[[7,9],[22,5],[40,12],[52,6],[13,25],[31,22],[47,30],[6,42],[24,40],[38,47],[54,50],[16,55],[30,33]]; p.forEach(function(q){t+='<circle cx="'+q[0]+'" cy="'+q[1]+'" r="2.4" fill="#8a5f3b"/>';}); return t+'</svg>';
+    case 'cinta': return b+'<rect width="60" height="60" fill="#F2F7F8"/><rect x="0" y="22" width="60" height="16" fill="#FFCC00"/><path d="M0 22h60M0 38h60" stroke="#c9a200" stroke-width="1.5"/></svg>';
+    case 'cierre': return b+'<rect width="60" height="60" fill="#F2F7F8"/><rect x="8" y="16" width="44" height="12" rx="3" fill="#153244"/><rect x="8" y="32" width="44" height="12" rx="3" fill="#3E5868"/><path d="M12 22h36M12 38h36" stroke="#8DE2D6" stroke-width="2" stroke-dasharray="3 3"/></svg>';
+    default: return b+'<rect width="60" height="60" fill="#F2F7F8"/><rect x="10" y="10" width="40" height="40" rx="4" fill="none" stroke="#153244" stroke-width="3" stroke-dasharray="6 4"/></svg>';
+  }
+}
+
+/* Navegación */
+var stepBtns=[].slice.call(document.querySelectorAll('.steps button'));
+function avail(){return S.cat.filter(function(m){return m.disp;});}
+function total(){var t=0;avail().forEach(function(m){t+=(S.q[m.id]||0)*m.costo;});return t;}
+function items(){return avail().filter(function(m){return (S.q[m.id]||0)>0;});}
+function canGo(i){
+  if(i>=1 && !$('equipo').value.trim()) return false;
+  if(i>=3 && !S.confirmed) return false;
+  return true;
+}
+function go(i){
+  if(i>=1 && !$('equipo').value.trim()){ $('m0').textContent='Escriban el nombre o número del equipo para continuar.'; $('equipo').classList.add('err'); $('equipo').focus(); i=0; }
+  if(i===3 && !S.confirmed) i=2;
+  S.step=i;
+  for(var k=0;k<4;k++){ $('s'+k).classList.toggle('on',k===i); stepBtns[k].toggleAttribute('aria-current',false); stepBtns[k].disabled=!canGo(k); }
+  stepBtns[i].setAttribute('aria-current','step');
+  $('prev').disabled=i===0;
+  var n=$('next'); n.hidden=false; n.disabled=false; $('botHint').textContent='';
+  if(i===0){ n.innerHTML='Siguiente'+arr(); }
+  if(i===1){ n.innerHTML='Armar el pedido'+arr(); renderCat(); }
+  if(i===2){ renderPed(); n.innerHTML='Confirmar pedido'+arr(); updConfirm(); }
+  if(i===3){ renderSum(); n.hidden=true; }
+}
+function arr(){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M9 5l7 7-7 7"/></svg>';}
+stepBtns.forEach(function(b){b.addEventListener('click',function(){go(+b.dataset.go);});});
+$('prev').addEventListener('click',function(){go(Math.max(0,S.step-1));});
+$('next').addEventListener('click',function(){
+  if(S.step===2){ confirmOrder(); return; }
+  go(S.step+1);
+});
+$('equipo').addEventListener('input',function(){ this.classList.remove('err'); $('m0').textContent=''; S.confirmed=false; for(var k=0;k<4;k++) stepBtns[k].disabled=!canGo(k); });
+
+/* Catálogo */
+function renderCat(){
+  var a=avail(), h='';
+  if(!a.length) h='<div class="empty">No hay materiales disponibles. El docente tiene que habilitarlos en la configuración.</div>';
+  a.forEach(function(m){
+    h+='<div class="card">'+swatch(m.sw,'sw')+'<div><h3>'+esc(m.nombre)+'</h3><p>Se entrega por '+esc(m.unidad)+'</p><span class="cost"><b>'+m.costo+'</b> '+(m.costo===1?'crédito':'créditos')+' por unidad</span></div></div>';
+  });
+  $('cat').innerHTML=h;
+}
+
+/* Pedido */
+function renderPed(){
+  var a=avail(), h='';
+  a.forEach(function(m){
+    var q=S.q[m.id]||0;
+    h+='<tr><td><div class="mat">'+swatch(m.sw)+'<div>'+esc(m.nombre)+'<small>'+esc(m.unidad)+'</small></div></div></td>'+
+       '<td class="num">'+m.costo+'</td>'+
+       '<td><div class="qty"><button type="button" data-d="-1" data-id="'+m.id+'" aria-label="Quitar una unidad de '+esc(m.nombre)+'"'+(q<=0?' disabled':'')+'>−</button>'+
+       '<input type="text" inputmode="numeric" data-id="'+m.id+'" value="'+q+'" aria-label="Cantidad de '+esc(m.nombre)+'">'+
+       '<button type="button" data-d="1" data-id="'+m.id+'" aria-label="Agregar una unidad de '+esc(m.nombre)+'"'+(q>=MAXQ?' disabled':'')+'>+</button></div></td>'+
+       '<td class="num sub" data-id="'+m.id+'">'+(S.checked?(q*m.costo):'<span class="hid" title="Se muestra después de anticipar">?</span>')+'</td></tr>';
+  });
+  if(!a.length) h='<tr><td colspan="4" class="hint">No hay materiales disponibles.</td></tr>';
+  $('pBody').innerHTML=h;
+}
+$('pBody').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-d]'); if(!b) return;
+  var id=b.dataset.id, q=(S.q[id]||0)+(+b.dataset.d);
+  setQ(id,q,b.dataset.d==='1'?'+':'-');
+});
+$('pBody').addEventListener('change',function(e){
+  var i=e.target.closest('input[data-id]'); if(!i) return;
+  var v=i.value.trim();
+  if(!/^\d+$/.test(v)){ i.classList.add('err'); $('antMsg').textContent='La cantidad tiene que ser un número entero, sin decimales ni signos (0, 1, 2…).'; i.value=S.q[i.dataset.id]||0; setTimeout(function(){i.classList.remove('err');},1500); return; }
+  setQ(i.dataset.id,parseInt(v,10),null);
+});
+function setQ(id,q,focusSign){
+  q=Math.max(0,Math.min(MAXQ,q));
+  if((S.q[id]||0)===q){ renderPed(); return; }
+  S.q[id]=q; S.confirmed=false;
+  if(S.checked){ S.checked=false; $('calc').hidden=true; $('antMsg').textContent='Cambiaron las cantidades: anticipen otra vez el costo total y comprueben.'; $('anti').value=''; }
+  renderPed(); updConfirm();
+  if(focusSign){ var bt=$('pBody').querySelector('button[data-id="'+id+'"][data-d="'+(focusSign==='+'?'1':'-1')+'"]'); if(bt&&!bt.disabled) bt.focus(); else { var ip=$('pBody').querySelector('input[data-id="'+id+'"]'); ip&&ip.focus(); } }
+}
+$('anti').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); $('check').click(); } });
+$('check').addEventListener('click',function(){
+  var v=$('anti').value.trim();
+  $('anti').classList.remove('err');
+  if(!items().length){ $('antMsg').textContent='Primero elijan al menos un material.'; return; }
+  if(!/^\d+$/.test(v)){ $('antMsg').textContent='Escriban la cantidad de créditos que calcularon, con un número entero.'; $('anti').classList.add('err'); $('anti').focus(); return; }
+  $('antMsg').textContent='';
+  S.anti=parseInt(v,10); S.checked=true;
+  renderPed(); showCalc(); updConfirm();
+});
+function showCalc(){
+  var t=total(), sal=BUDGET-t;
+  $('tTot').textContent=t+' créditos'; $('tBud').textContent=BUDGET+' créditos';
+  $('tSal').textContent=(sal>=0?sal:0)+' créditos';
+  var m=$('meter'); m.style.width=Math.min(100,t/BUDGET*100)+'%'; m.classList.toggle('over',t>BUDGET);
+  var fb=$('fb'), msg='';
+  if(t>BUDGET){ fb.className='fb over'; msg='El pedido supera el presupuesto por '+(t-BUDGET)+' '+(t-BUDGET===1?'crédito':'créditos')+'. Revisen el diseño: ¿qué cantidad o qué material podrían cambiar?'; }
+  else if(S.anti===t){ fb.className='fb ok'; msg='Su cálculo coincide con el total. '+(sal>0?'Les quedan '+sal+' '+(sal===1?'crédito':'créditos')+' sin gastar, y está bien así.':'El pedido usa todo el presupuesto.'); }
+  else { fb.className='fb rev'; msg='Ustedes anticiparon '+S.anti+' y el total es '+t+'. Comparen con los subtotales de la tabla: multipliquen la cantidad de cada material por su costo y sumen.'; }
+  fb.textContent=msg;
+  $('calc').hidden=false;
+}
+function updConfirm(){
+  if(S.step!==2) return;
+  var n=$('next'), t=total(), h=$('botHint');
+  if(!items().length){ n.disabled=true; h.textContent='Elijan al menos un material.'; }
+  else if(!S.checked){ n.disabled=true; h.textContent='Anticipen el costo y comprueben.'; }
+  else if(t>BUDGET){ n.disabled=true; h.textContent='No se puede confirmar: supera los '+BUDGET+' créditos.'; }
+  else { n.disabled=false; h.textContent=''; }
+}
+function confirmOrder(){
+  var t=total();
+  if(!S.checked||!items().length) return;
+  if(t>BUDGET){ updConfirm(); return; }
+  S.confirmed=true; go(3);
+}
+
+/* Resumen y descarga */
+function renderSum(){
+  var h='';
+  items().forEach(function(m){ var q=S.q[m.id]; h+='<tr><td>'+esc(m.nombre)+' <span class="hint">('+esc(m.unidad)+')</span></td><td class="num">'+q+'</td><td class="num">'+(q*m.costo)+'</td></tr>'; });
+  $('rBody').innerHTML=h; var t=total();
+  $('rTot').textContent=t+' créditos'; $('rSal').textContent=(BUDGET-t)+' créditos';
+}
+function slug(s){return s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'equipo';}
+function pedidoHTML(){
+  var eq=$('equipo').value.trim(), t=total(), d=new Date();
+  var fecha=('0'+d.getDate()).slice(-2)+'/'+('0'+(d.getMonth()+1)).slice(-2)+'/'+d.getFullYear();
+  var rows='';
+  items().forEach(function(m){ var q=S.q[m.id]; rows+='<tr><td>'+esc(m.nombre)+'</td><td>'+esc(m.unidad)+'</td><td class="n">'+q+'</td><td class="n">'+m.costo+'</td><td class="n">'+(q*m.costo)+'</td></tr>'; });
+  return '<!DOCTYPE html><html lang="es-AR"><head><meta charset="UTF-8"><title>Pedido de materiales · '+esc(eq)+'</title><style>'+
+  'body{font-family:Archivo,Arial,sans-serif;color:#153244;max-width:760px;margin:24px auto;padding:0 20px;font-size:16px}'+
+  'header{border-bottom:6px solid #8DE2D6;padding-bottom:8px;margin-bottom:14px}h1{margin:0;font-size:26px}p.s{margin:4px 0 0;color:#3E5868}'+
+  'table{width:100%;border-collapse:collapse;margin:14px 0}th{background:#153244;color:#fff;text-align:left;padding:7px 9px;font-size:14px}td{border-bottom:1px solid #C9D9DE;padding:7px 9px}td.n,th.n{text-align:right}'+
+  'tfoot td{font-weight:800;border-bottom:none}.dat{display:grid;grid-template-columns:auto 1fr;gap:4px 14px}.nota{background:#FFF8D6;border-left:6px solid #FFCC00;padding:8px 12px;font-size:14px}'+
+  '@media print{body{margin:0}}</style></head><body>'+
+  '<header><h1>Pedido de materiales</h1><p class="s">Temperatura bajo control · Desafío 4 · El mercado de los inventores</p></header>'+
+  '<div class="dat"><b>Equipo</b><span>'+esc(eq)+'</span><b>Fecha</b><span>'+fecha+'</span><b>Presupuesto</b><span>'+BUDGET+' créditos</span></div>'+
+  '<table><thead><tr><th>Material</th><th>Unidad de entrega</th><th class="n">Cantidad</th><th class="n">Costo por unidad</th><th class="n">Subtotal</th></tr></thead><tbody>'+rows+'</tbody>'+
+  '<tfoot><tr><td colspan="4">Total</td><td class="n">'+t+' créditos</td></tr><tr><td colspan="4">Saldo sin gastar</td><td class="n">'+(BUDGET-t)+' créditos</td></tr></tfoot></table>'+
+  '<p class="nota">Créditos ficticios del banco de materiales del aula. Configuración del catálogo: '+esc(S.origen)+'. El docente reúne los pedidos y entrega los materiales en el desafío 5.</p>'+
+  '</body></html>';
+}
+function download(name,content,type){
+  var b=new Blob([content],{type:type}), a=document.createElement('a');
+  a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},800);
+}
+$('dl').addEventListener('click',function(){ download('pedido-de-materiales_'+slug($('equipo').value)+'.html',pedidoHTML(),'text/html;charset=utf-8'); });
+$('pr').addEventListener('click',function(){
+  var w=window.open('','_blank');
+  if(!w){ modal('No se pudo abrir la ventana','El navegador bloqueó la ventana emergente. Usen «Descargar pedido» y luego impriman el archivo.',[['Entendido',null,true]]); return; }
+  w.document.open(); w.document.write(pedidoHTML()); w.document.close(); w.focus(); setTimeout(function(){w.print();},300);
+});
+
+/* Docente */
+var lastFocus=null;
+$('openDoc').addEventListener('click',function(){ lastFocus=document.activeElement; renderCfg(); $('doc').classList.add('on'); $('closeDoc').focus(); });
+$('closeDoc').addEventListener('click',closeDoc);
+function closeDoc(){
+  if(!validateCfg()) return;
+  $('doc').classList.remove('on'); cfgChanged(); (lastFocus||$('openDoc')).focus();
+}
+function renderCfg(){
+  var h='';
+  S.cat.forEach(function(m,i){
+    h+='<tr><td><input type="checkbox" data-i="'+i+'" data-f="disp"'+(m.disp?' checked':'')+' aria-label="'+esc(m.nombre)+' disponible"></td>'+
+      '<td><input type="text" maxlength="30" data-i="'+i+'" data-f="nombre" value="'+esc(m.nombre)+'" aria-label="Nombre del material"></td>'+
+      '<td><input type="text" maxlength="30" data-i="'+i+'" data-f="unidad" value="'+esc(m.unidad)+'" aria-label="Unidad de entrega de '+esc(m.nombre)+'"></td>'+
+      '<td><input type="text" inputmode="numeric" class="c" data-i="'+i+'" data-f="costo" value="'+m.costo+'" aria-label="Créditos por unidad de '+esc(m.nombre)+'"></td>'+
+      '<td><button type="button" class="xbtn" data-del="'+i+'" aria-label="Quitar '+esc(m.nombre)+'">Quitar</button></td></tr>';
+  });
+  $('cBody').innerHTML=h;
+  $('addM').disabled=S.cat.length>=MAXM;
+}
+$('cBody').addEventListener('change',function(e){
+  var el=e.target, i=+el.dataset.i, f=el.dataset.f; if(isNaN(i)||!f) return;
+  if(f==='disp') S.cat[i].disp=el.checked;
+  else if(f==='costo'){ S.cat[i].costo=el.value.trim(); }
+  else S.cat[i][f]=el.value.trim();
+  S.origen='Configuración del docente';
+  validateCfg(true);
+});
+$('cBody').addEventListener('click',function(e){
+  var b=e.target.closest('[data-del]'); if(!b) return;
+  var m=S.cat[+b.dataset.del];
+  modal('Quitar material','¿Quitar «'+m.nombre+'» del catálogo? También se borra del pedido.',[['Cancelar',null],['Quitar',function(){ delete S.q[m.id]; S.cat.splice(+b.dataset.del,1); S.origen='Configuración del docente'; renderCfg(); },true]]);
+});
+$('addM').addEventListener('click',function(){
+  if(S.cat.length>=MAXM) return;
+  S.cat.push({id:'m'+Date.now(),nombre:'Nuevo material',unidad:'pieza de 20 × 20 cm',costo:1,disp:true,sw:'otro'});
+  S.origen='Configuración del docente'; renderCfg();
+  var ins=$('cBody').querySelectorAll('input[data-f="nombre"]'); ins[ins.length-1].focus(); ins[ins.length-1].select();
+});
+$('resetM').addEventListener('click',function(){
+  modal('Volver a los valores iniciales','Se reemplaza el catálogo por los seis materiales y costos iniciales. Las cantidades del pedido vuelven a cero.',[['Cancelar',null],['Restablecer',function(){ S.cat=clone(DEFAULT); S.q={}; S.origen='Valores iniciales'; renderCfg(); },true]]);
+});
+function validateCfg(soft){
+  var err='';
+  $('cBody').querySelectorAll('input').forEach(function(x){x.classList.remove('err');});
+  S.cat.forEach(function(m,i){
+    var c=String(m.costo);
+    if(!/^\d+$/.test(c)||+c<1||+c>20){ err='Los créditos tienen que ser números enteros entre 1 y 20.'; var x=$('cBody').querySelector('input[data-i="'+i+'"][data-f="costo"]'); x&&x.classList.add('err'); }
+    else m.costo=+c;
+    if(!m.nombre){ err='Cada material necesita un nombre.'; }
+    if(!m.unidad){ err='Indiquen la unidad de entrega de cada material (por ejemplo, «pieza de 20 × 20 cm»).'; }
+  });
+  $('cMsg').textContent=err;
+  return !err;
+}
+function cfgChanged(){
+  /* cantidades de materiales deshabilitados no se pueden pedir */
+  S.cat.forEach(function(m){ if(!m.disp) delete S.q[m.id]; });
+  S.checked=false; S.confirmed=false; $('calc').hidden=true; $('anti').value='';
+  $('cfgInfo').textContent='Catálogo: '+S.origen+' · '+avail().length+' materiales disponibles.';
+  go(Math.min(S.step,2));
+}
+$('expC').addEventListener('click',function(){
+  if(!validateCfg()) return;
+  var data={app:APP,schemaVersion:VER,tipo:'configuracion',presupuesto:BUDGET,exportadoEn:new Date().toISOString(),
+    materiales:S.cat.map(function(m){return {id:m.id,nombre:m.nombre,unidad:m.unidad,costo:m.costo,disponible:m.disp,muestra:m.sw};})};
+  download('mercado-configuracion.json',JSON.stringify(data,null,2),'application/json;charset=utf-8');
+});
+$('impLbl').addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); $('impC').click(); } });
+$('impC').addEventListener('change',function(){
+  var f=this.files[0]; this.value=''; if(!f) return;
+  var r=new FileReader();
+  r.onload=function(){
+    var j; try{ j=JSON.parse(String(r.result).replace(/^﻿/,'')); }catch(e){ j=null; }
+    if(!j||j.app!==APP||j.tipo!=='configuracion'||!Array.isArray(j.materiales)){ $('cMsg').textContent='«'+f.name+'» no es una configuración del mercado.'; return; }
+    var ok=j.materiales.length>0&&j.materiales.length<=MAXM&&j.materiales.every(function(m){return m&&typeof m.nombre==='string'&&m.nombre&&typeof m.unidad==='string'&&m.unidad&&Number.isInteger(m.costo)&&m.costo>=1&&m.costo<=20;});
+    if(!ok){ $('cMsg').textContent='La configuración tiene materiales sin nombre, sin unidad o con créditos no válidos.'; return; }
+    S.cat=j.materiales.map(function(m,i){return {id:String(m.id||('m'+i)),nombre:m.nombre.slice(0,30),unidad:m.unidad.slice(0,30),costo:m.costo,disp:m.disponible!==false,sw:m.muestra||'otro'};});
+    S.q={}; S.origen='importada de «'+f.name+'»'; renderCfg(); $('cMsg').textContent='';
+    modal('Configuración importada','Se cargaron '+S.cat.length+' materiales. Las cantidades del pedido volvieron a cero.',[['Entendido',null,true]]);
+  };
+  r.readAsText(f);
+});
+
+/* Modal */
+function modal(t,p,btns){
+  var M=$('modal'), prevF=document.activeElement;
+  $('mt').textContent=t; $('mp').textContent=p; var mb=$('mb'); mb.innerHTML='';
+  var first=null;
+  btns.forEach(function(b){ var x=document.createElement('button'); x.type='button'; x.className='btn'+(b[2]?' pri':''); x.textContent=b[0];
+    x.addEventListener('click',function(){ M.classList.remove('on'); if(b[1]) b[1](); else if(prevF) prevF.focus(); }); mb.appendChild(x); if(b[2]||!first) first=x; });
+  M.classList.add('on'); first.focus();
+  M.onkeydown=function(e){ if(e.key==='Escape'){ M.classList.remove('on'); prevF&&prevF.focus(); }
+    if(e.key==='Tab'){ var bs=[].slice.call(mb.querySelectorAll('button')); var i=bs.indexOf(document.activeElement); e.preventDefault(); bs[(i+(e.shiftKey?-1:1)+bs.length)%bs.length].focus(); } };
+}
+document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&$('doc').classList.contains('on')&&!$('modal').classList.contains('on')) closeDoc(); });
+
+$('bAmt').textContent=BUDGET;
+$('cfgInfo').textContent='Catálogo: '+S.origen+' · '+avail().length+' materiales disponibles.';
+go(0);
+})();
+</script>
+</body>
+</html>
