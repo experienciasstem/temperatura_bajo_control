@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registro térmico · Temperatura bajo control</title>
+<style>
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-400.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-600.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-700.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-800.css');
+:root{--azul:#153244;--azul2:#1F465F;--verde1:#8DE2D6;--verde2:#79C7C3;--amarillo:#FFCC00;--fondo:#F2F7F8;--borde:#C9D9DE;--texto2:#3E5868;
+  --mal:#8A1C1C;--malbg:#FDECEC;--okbg:#E3F7F3;--ok:#0F524F;--aviso:#FFF6CC;
+  --font:'Archivo',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:transparent;font-family:var(--font);color:var(--azul)}
+button,input{font-family:inherit}
+:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+[hidden]{display:none!important}
+.app{max-width:980px;height:500px;margin:0 auto;background:#fff;border:2px solid var(--verde2);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 14px;background:var(--azul);color:#fff;min-height:52px}
+.top h1{margin:0;font-size:20px;font-weight:800;white-space:nowrap}
+.modes{display:flex;gap:6px;align-items:center}
+.mode{border:2px solid var(--verde2);background:transparent;color:#fff;border-radius:999px;padding:5px 14px;font-size:15px;font-weight:700;cursor:pointer}
+.mode[aria-selected="true"]{background:var(--verde1);color:var(--azul);border-color:var(--verde1)}
+.help{border:2px solid var(--amarillo);background:var(--amarillo);color:var(--azul);border-radius:999px;padding:5px 12px;font-size:15px;font-weight:800;cursor:pointer}
+.fict{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--amarillo);color:var(--azul);font-weight:800;font-size:14px;padding:4px 14px;border-bottom:2px solid var(--azul)}
+.fict button{border:2px solid var(--azul);background:#fff;color:var(--azul);border-radius:8px;padding:2px 10px;font-weight:800;font-size:14px;cursor:pointer}
+.view{flex:1;min-height:0;display:none}
+.view.on{display:flex;flex-direction:column}
+/* ---- Equipo ---- */
+.eq{flex:1;display:grid;grid-template-columns:360px 1fr;gap:14px;padding:10px 14px;min-height:0}
+.form{display:flex;flex-direction:column;gap:7px;min-height:0}
+.cons{margin:0;font-size:15.5px;line-height:1.3}
+.f{display:flex;flex-direction:column;gap:2px}
+.f label,.lab{font-size:15px;font-weight:700}
+.in{font-size:16px;padding:6px 9px;border:2px solid var(--borde);border-radius:8px;color:var(--azul);min-height:38px;width:100%}
+.in:focus{border-color:var(--azul);outline:none;box-shadow:0 0 0 3px rgba(141,226,214,.7)}
+.in.err{border-color:var(--mal);background:var(--malbg)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+.chk{display:flex;gap:8px;align-items:center;font-size:15px;font-weight:700;border:2px solid var(--borde);border-radius:8px;padding:6px 8px;min-height:38px;cursor:pointer;background:var(--fondo)}
+.chk input{width:18px;height:18px;accent-color:var(--azul)}
+.temps{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.temps div{display:flex;flex-direction:column;align-items:center;gap:2px}
+.temps label{font-size:14px;font-weight:800}
+.temps .in{text-align:center;padding:5px 2px;font-weight:700}
+.msg{font-size:14px;font-weight:700;color:var(--mal);min-height:18px;line-height:1.25}
+.side{display:flex;flex-direction:column;gap:6px;min-height:0}
+.chartbox{flex:1;min-height:0;border:2px solid var(--borde);border-radius:10px;position:relative;background:#fff}
+.chartbox .c{position:absolute;inset:4px}
+.chartbox svg{display:block;width:100%;height:100%}
+.met{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:6px}
+.met div{background:var(--fondo);border-radius:8px;padding:4px 8px;text-align:center;font-size:13px;font-weight:700;color:var(--texto2)}
+.met b{display:block;font-size:18px;color:var(--azul)}
+.met .hi{background:var(--okbg);border:2px solid var(--verde2)}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:15px;font-weight:800;border-radius:9px;padding:7px 12px;border:2px solid var(--azul);cursor:pointer;min-height:38px;background:#fff;color:var(--azul);white-space:nowrap}
+.btn.pri{background:var(--azul);color:#fff}
+.btn.acc{background:var(--verde1);border-color:var(--verde2)}
+.btn.ama{background:var(--amarillo);border-color:var(--amarillo)}
+.btn.del{color:var(--mal);border-color:#E7A9A9}
+.btn.sm{font-size:14px;padding:4px 9px;min-height:32px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn svg{width:16px;height:16px;flex:none}
+.note{font-size:13.5px;color:var(--texto2);line-height:1.3}
+/* ---- Curso ---- */
+.stepper{display:flex;gap:4px;padding:7px 12px;border-bottom:2px solid var(--fondo);overflow:hidden}
+.sp{flex:1 1 0;min-width:0;border:2px solid var(--borde);background:var(--fondo);color:var(--azul);border-radius:8px;padding:4px 6px;font-size:13.5px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp .n{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--borde);font-size:12px}
+.sp[aria-current="step"]{background:var(--azul);color:#fff;border-color:var(--azul)}
+.sp[aria-current="step"] .n{background:var(--verde1);color:var(--azul)}
+.sp:disabled{opacity:.45;cursor:not-allowed}
+.cbody{flex:1;min-height:0;padding:8px 14px;display:flex;flex-direction:column;gap:6px}
+.guide{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--okbg);border-left:6px solid var(--verde2);border-radius:8px;padding:5px 10px;min-height:44px}
+.guide p{margin:0;font-size:15px;line-height:1.3}
+.guide .nav{display:flex;gap:6px;flex:none}
+.pane{flex:1;min-height:0;display:flex;gap:10px}
+.legend{width:200px;flex:none;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.li{display:flex;align-items:center;gap:6px;font-size:14px;line-height:1.15;padding:3px 6px;border-radius:6px;border:1px solid transparent;cursor:pointer;background:none;text-align:left;color:var(--azul)}
+.li.hl{border-color:var(--azul);background:var(--fondo)}
+.li small{display:block;color:var(--texto2);font-weight:600}
+.drop{display:flex;align-items:center;justify-content:center;gap:10px;border:2px dashed var(--verde2);background:var(--okbg);border-radius:10px;padding:8px;font-size:15px;font-weight:700;cursor:pointer;text-align:center}
+.drop.over{background:var(--verde1)}
+.tw{flex:1;min-height:0;overflow:auto;border:2px solid var(--borde);border-radius:10px}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th{position:sticky;top:0;background:var(--azul);color:#fff;text-align:left;padding:5px 6px;font-size:13.5px;white-space:nowrap}
+table.t td{border-bottom:1px solid var(--borde);padding:3px 6px;white-space:nowrap}
+table.t tr.hl td{background:var(--okbg)}
+.pill{display:inline-block;padding:1px 7px;border-radius:999px;font-size:12.5px;font-weight:800}
+.p-t{background:var(--amarillo);border:1px solid var(--azul)}
+.p-f{background:var(--malbg);color:var(--mal)}
+.p-ok{background:var(--okbg);color:var(--ok)}
+.log{font-size:13.5px;max-height:44px;overflow:auto}
+.log div{padding:1px 0}.log .e{color:var(--mal)}.log .w{color:#7A5B00}.log .o{color:var(--ok)}
+.empty{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--texto2);font-size:16px;font-weight:600;padding:20px}
+.cmpbox{width:300px;flex:none;display:flex;flex-direction:column;gap:6px;overflow:auto;font-size:14px;line-height:1.3}
+.cmpbox .b{border-radius:8px;padding:6px 9px}
+.cmpbox .b.ok{background:var(--okbg);border-left:5px solid var(--verde2)}
+.cmpbox .b.w{background:var(--aviso);border-left:5px solid var(--amarillo)}
+.cmpbox ul{margin:3px 0 0;padding-left:16px}
+.dls{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.dls .btn{min-height:54px;white-space:normal;text-align:left;justify-content:flex-start}
+.tip{position:absolute;pointer-events:none;background:var(--azul);color:#fff;font-size:13px;line-height:1.3;border-radius:8px;padding:6px 9px;z-index:5;display:none;max-width:240px}
+/* Modales */
+.modal{position:absolute;inset:0;background:rgba(21,50,68,.6);display:none;align-items:center;justify-content:center;z-index:20;padding:12px}
+.modal.on{display:flex}
+.mbox{background:#fff;border-radius:14px;width:100%;max-width:700px;max-height:100%;display:flex;flex-direction:column;border-top:6px solid var(--verde1)}
+.mh{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid var(--borde)}
+.mh h2{margin:0;font-size:18px}
+.mc{padding:10px 14px;overflow:auto;font-size:14.5px;line-height:1.4}
+.mc pre{background:var(--fondo);border-radius:8px;padding:8px;font-size:12.5px;line-height:1.35;margin:4px 0 8px;overflow:auto}
+.mf{display:flex;justify-content:flex-end;gap:8px;padding:8px 14px;border-top:1px solid var(--borde)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:860px){.eq{grid-template-columns:320px 1fr;gap:10px}.legend{width:160px}.cmpbox{width:250px}.top h1{font-size:18px}.sp .t{display:none}.sp{justify-content:center}.help .t{display:none}}
+@media print{.top,.fict,.stepper,.guide .nav,.btn,.drop,.log{display:none!important}.app{height:auto;border:0}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <h1>Registro térmico</h1>
+    <div class="modes" role="tablist" aria-label="Modo de trabajo">
+      <button class="mode" role="tab" id="mEq" aria-selected="true" aria-controls="vEq">Equipo</button>
+      <button class="mode" role="tab" id="mCu" aria-selected="false" aria-controls="vCu">Curso (docente)</button>
+      <button class="help" type="button" id="helpBtn">Ayuda<span class="t"> y ejemplos</span></button>
+    </div>
+  </header>
+  <div class="fict" id="fict" hidden role="status"><span>ATENCIÓN: hay EJEMPLOS FICTICIOS de prueba cargados. No son mediciones reales.</span><button type="button" id="clearFict">Quitar ejemplos</button></div>
+
+  <!-- ================= MODO EQUIPO ================= -->
+  <section class="view on" id="vEq" role="tabpanel" aria-labelledby="mEq">
+    <div class="eq">
+      <form class="form" id="fEq" novalidate onsubmit="return false">
+        <p class="cons">Registren la temperatura al inicio y cada cinco minutos hasta los veinte minutos.</p>
+        <div class="two">
+          <div class="f"><label for="eqId">Equipo</label><input class="in" id="eqId" maxlength="40" placeholder="Por ejemplo, Equipo 2"></div>
+          <div class="f"><label for="eqMat">Recubrimiento</label><input class="in" id="eqMat" maxlength="60" placeholder="Por ejemplo, corcho"></div>
+        </div>
+        <div class="two">
+          <div class="f"><label for="eqEsp">Espesor (mm), si lo midieron</label><input class="in" id="eqEsp" inputmode="decimal" placeholder="Por ejemplo, 3,5"></div>
+          <label class="chk"><input type="checkbox" id="eqTes">Botella sin recubrimiento</label>
+        </div>
+        <span class="lab" id="tl">Temperatura del agua (°C)</span>
+        <div class="temps" role="group" aria-labelledby="tl">
+          <div><label for="eqT0">0 min</label><input class="in" id="eqT0" data-m="0" inputmode="decimal"></div>
+          <div><label for="eqT5">5 min</label><input class="in" id="eqT5" data-m="5" inputmode="decimal"></div>
+          <div><label for="eqT10">10 min</label><input class="in" id="eqT10" data-m="10" inputmode="decimal"></div>
+          <div><label for="eqT15">15 min</label><input class="in" id="eqT15" data-m="15" inputmode="decimal"></div>
+          <div><label for="eqT20">20 min</label><input class="in" id="eqT20" data-m="20" inputmode="decimal"></div>
+        </div>
+        <div class="msg" id="eqMsg" role="alert"></div>
+        <p class="note" id="eqNote">Si falta una medición, déjenla vacía: el gráfico no inventa datos. Pueden usar coma o punto decimal.</p>
+        <div class="row" style="margin-top:auto"><button class="btn" type="button" id="eqClear">Limpiar</button></div>
+      </form>
+      <div class="side">
+        <div class="chartbox" id="eqChartBox"><div class="c" id="eqChart"></div><div class="tip" id="eqTip"></div></div>
+        <div class="met" aria-label="Resumen">
+          <div>Inicial (0 min)<b id="mt0">—</b></div><div>Final (20 min)<b id="mt20">—</b></div><div class="hi">Variación (final − inicial)<b id="mdt">—</b></div>
+        </div>
+        <div class="row">
+          <button class="btn pri" type="button" id="eqJson"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 3h2v10l3.5-3.5 1.4 1.4L12 16.8l-5.9-5.9 1.4-1.4L11 13V3zM4 18h16v2H4z"/></svg>Descargar registro</button>
+          <button class="btn acc" type="button" id="eqHtml">Reporte para leer</button>
+          <button class="btn" type="button" id="eqPrint">Imprimir o PDF</button>
+        </div>
+        <p class="note" style="margin:0">Suban el registro (archivo .json) a la carpeta del equipo y compártanlo con el docente.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MODO CURSO ================= -->
+  <section class="view" id="vCu" role="tabpanel" aria-labelledby="mCu">
+    <nav class="stepper" aria-label="Pasos de la puesta en común" id="stepper">
+      <button class="sp" data-s="0"><span class="n">
+        <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16v4H4zm0 6h16v4H4zm0 6h16v4H4z"/></svg></span><span class="t">Registros</span></button>
+      <button class="sp" data-s="1"><span class="n">1</span><span class="t">Líneas</span></button>
+      <button class="sp" data-s="2"><span class="n">2</span><span class="t">Inicio y final</span></button>
+      <button class="sp" data-s="3"><span class="n">3</span><span class="t">Cálculo</span></button>
+      <button class="sp" data-s="4"><span class="n">4</span><span class="t">Barras</span></button>
+      <button class="sp" data-s="5"><span class="n">5</span><span class="t">Comparar</span></button>
+      <button class="sp" data-s="6"><span class="n">
+        <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11 3h2v10l3.5-3.5 1.4 1.4L12 16.8l-5.9-5.9 1.4-1.4L11 13V3zM4 18h16v2H4z"/></svg></span><span class="t">Descargas</span></button>
+    </nav>
+    <div class="cbody" id="cbody"></div>
+  </section>
+
+  <!-- Carga manual / edición -->
+  <div class="modal" id="mMan" role="dialog" aria-modal="true" aria-labelledby="mManT">
+    <div class="mbox">
+      <div class="mh"><h2 id="mManT">Carga manual de un registro</h2><button class="btn sm" type="button" data-close="mMan">Cerrar</button></div>
+      <div class="mc">
+        <div class="two"><div class="f"><label for="mnId">Equipo</label><input class="in" id="mnId" maxlength="40"></div><div class="f"><label for="mnMat">Recubrimiento</label><input class="in" id="mnMat" maxlength="60"></div></div>
+        <div class="two" style="margin-top:6px"><div class="f"><label for="mnEsp">Espesor (mm), opcional</label><input class="in" id="mnEsp" inputmode="decimal"></div><label class="chk"><input type="checkbox" id="mnTes">Botella sin recubrimiento</label></div>
+        <span class="lab" id="mtl" style="display:block;margin-top:6px">Temperatura del agua (°C); dejen vacío lo que no se midió</span>
+        <div class="temps" role="group" aria-labelledby="mtl">
+          <div><label for="mn0">0 min</label><input class="in" id="mn0" inputmode="decimal"></div><div><label for="mn5">5 min</label><input class="in" id="mn5" inputmode="decimal"></div><div><label for="mn10">10 min</label><input class="in" id="mn10" inputmode="decimal"></div><div><label for="mn15">15 min</label><input class="in" id="mn15" inputmode="decimal"></div><div><label for="mn20">20 min</label><input class="in" id="mn20" inputmode="decimal"></div>
+        </div>
+        <div class="msg" id="mnMsg" role="alert"></div>
+      </div>
+      <div class="mf"><button class="btn" type="button" data-close="mMan">Cancelar</button><button class="btn pri" type="button" id="mnSave">Guardar registro</button></div>
+    </div>
+  </div>
+  <!-- Ayuda -->
+  <div class="modal" id="mHelp" role="dialog" aria-modal="true" aria-labelledby="mHelpT">
+    <div class="mbox">
+      <div class="mh"><h2 id="mHelpT">Ayuda, formato de los registros y ejemplos</h2><button class="btn sm" type="button" data-close="mHelp">Cerrar</button></div>
+      <div class="mc">
+        <p style="margin:0 0 6px"><b>Ejemplos ficticios.</b> Sirven solo para probar la herramienta. Aparecen marcados y se pueden quitar.</p>
+        <div class="row" style="margin-bottom:8px">
+          <button class="btn ama sm" type="button" id="hEqDemo">Cargar un ejemplo en el modo equipo</button>
+          <button class="btn ama sm" type="button" id="hCuDemo">Cargar ejemplos en el modo curso</button>
+          <button class="btn sm" type="button" id="hDlDemo">Descargar archivos de ejemplo</button>
+        </div>
+        <p style="margin:0 0 4px"><b>Formato del registro (versión 1.0).</b> Cada equipo descarga un archivo .json como este. El modo curso revisa el formato, la unidad, los números y los registros repetidos. Las mediciones que faltan quedan como <code>null</code> y no se completan.</p>
+<pre id="schema">{
+  "app": "registro-termico-stem",
+  "schemaVersion": "1.0",
+  "tipo": "equipo",
+  "esEjemploFicticio": false,
+  "exportadoEn": "2026-05-10T14:30:00.000Z",
+  "registro": {
+    "equipo": "Equipo 1",
+    "recubrimiento": "Corcho",
+    "espesorMm": 4,
+    "esTestigo": false,
+    "unidad": "°C",
+    "mediciones": [
+      { "minuto": 0,  "temperatura": 9 },
+      { "minuto": 5,  "temperatura": 9.5 },
+      { "minuto": 10, "temperatura": 10 },
+      { "minuto": 15, "temperatura": 10.5 },
+      { "minuto": 20, "temperatura": null }
+    ]
+  }
+}</pre>
+        <p style="margin:0">El registro colectivo usa <code>"tipo": "curso"</code> y una lista <code>"registros"</code> con el mismo formato. También se puede volver a importar.</p>
+      </div>
+    </div>
+  </div>
+  <!-- Confirmar -->
+  <div class="modal" id="mConf" role="dialog" aria-modal="true" aria-labelledby="mConfT">
+    <div class="mbox" style="max-width:440px">
+      <div class="mh"><h2 id="mConfT">Confirmar</h2></div>
+      <div class="mc" id="mConfMsg"></div>
+      <div class="mf"><button class="btn" type="button" id="cfNo">Cancelar</button><button class="btn pri" type="button" id="cfSi">Confirmar</button></div>
+    </div>
+  </div>
+  <input type="file" id="files" accept=".json,application/json" multiple hidden>
+  <div class="sr" aria-live="polite" id="live"></div>
+</div>
+<script>
+(function(){
+'use strict';
+var MIN=[0,5,10,15,20], APP='registro-termico-stem', VER='1.0', SMALL=0.5;
+var ST=[ // color + símbolo + trazo, para no depender solo del color
+  {c:'#153244',sh:'circle',d:'',l:'círculo'},{c:'#0E7C7B',sh:'square',d:'8,4',l:'cuadrado'},{c:'#B45309',sh:'triangle',d:'3,3',l:'triángulo'},
+  {c:'#6D28D9',sh:'diamond',d:'10,4,2,4',l:'rombo'},{c:'#BE123C',sh:'cross',d:'6,3',l:'cruz'},{c:'#0369A1',sh:'hex',d:'',l:'hexágono'},
+  {c:'#15803D',sh:'triDown',d:'12,4',l:'triángulo invertido'},{c:'#475569',sh:'ring',d:'4,4',l:'aro'}];
+var FICT=[
+ {equipo:'Equipo A (ficticio)',recubrimiento:'Sin recubrimiento',espesorMm:null,esTestigo:true,m:[8,9,10,11,12]},
+ {equipo:'Equipo B (ficticio)',recubrimiento:'Tela',espesorMm:4,esTestigo:false,m:[9,9.5,10,10.5,11]},
+ {equipo:'Equipo C (ficticio)',recubrimiento:'Plástico de burbujas',espesorMm:3,esTestigo:false,m:[8.5,9,9.6,10.2,10.8]},
+ {equipo:'Equipo D (ficticio)',recubrimiento:'Cartón corrugado',espesorMm:2.5,esTestigo:false,m:[8,8.8,null,10.6,11.5]},
+ {equipo:'Equipo E (ficticio)',recubrimiento:'Corcho',espesorMm:3,esTestigo:false,m:[8.4,8.8,9.2,9.6,10.1]}
+];
+var $=function(i){return document.getElementById(i);};
+var S={mode:'eq', eqFict:false, recs:[], step:0, hl:null, conf:null, editIdx:-1};
+
+/* ---------- utilidades ---------- */
+function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function parseD(raw,o){ o=o||{}; var s=String(raw==null?'':raw).trim(); if(s==='') return {e:true,ok:true,v:null};
+  var n=s.replace(',','.'); if(!/^[+-]?\d+(\.\d+)?$/.test(n)) return {ok:false,err:'usen solo números, con coma o punto decimal'};
+  var v=Number(n); if(o.min!==undefined&&v<o.min) return {ok:false,err:'debe ser mayor o igual a '+o.min}; if(o.max!==undefined&&v>o.max) return {ok:false,err:'debe ser menor o igual a '+o.max};
+  return {ok:true,v:Math.round(v*100)/100}; }
+function num(v,plus){ if(v===null||v===undefined||!isFinite(v)) return '—'; var r=Math.round(v*10)/10,a=Math.abs(r).toFixed(1).replace('.',','); if(r<0) return '−'+a; if(r>0&&plus) return '+'+a; return a; }
+function tf(v,plus){ var s=num(v,plus); return s==='—'?s:s+' °C'; }
+function med(r,m){ var x=r.mediciones.find(function(k){return k.minuto===m;}); return x&&typeof x.temperatura==='number'&&isFinite(x.temperatura)?x.temperatura:null; }
+function delta(r){ var a=med(r,0),b=med(r,20); return a===null||b===null?null:Math.round((b-a)*100)/100; }
+function slug(t){ return String(t||'registro').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||'registro'; }
+function dl(name,content,type){ try{ var u=URL.createObjectURL(new Blob([content],{type:type})); var a=document.createElement('a'); a.href=u; a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){URL.revokeObjectURL(u);},1500); say('Se descargó '+name+'.'); }catch(e){ say('No se pudo descargar en este navegador.'); } }
+function say(t){ $('live').textContent=''; setTimeout(function(){$('live').textContent=t;},30); }
+function fictBanner(){ $('fict').hidden=!(S.eqFict||S.recs.some(function(r){return r.esEjemploFicticio;})); }
+
+/* ---------- símbolos ---------- */
+function mk(sh,x,y,r,c){ var s='stroke="#fff" stroke-width="1.6"';
+  switch(sh){
+   case 'square': return '<rect x="'+(x-r)+'" y="'+(y-r)+'" width="'+2*r+'" height="'+2*r+'" fill="'+c+'" '+s+'/>';
+   case 'triangle': var h=r*1.25; return '<polygon points="'+x+','+(y-h)+' '+(x+h)+','+(y+r)+' '+(x-h)+','+(y+r)+'" fill="'+c+'" '+s+'/>';
+   case 'triDown': h=r*1.25; return '<polygon points="'+(x-h)+','+(y-r)+' '+(x+h)+','+(y-r)+' '+x+','+(y+h)+'" fill="'+c+'" '+s+'/>';
+   case 'diamond': var d=r*1.3; return '<polygon points="'+x+','+(y-d)+' '+(x+d)+','+y+' '+x+','+(y+d)+' '+(x-d)+','+y+'" fill="'+c+'" '+s+'/>';
+   case 'cross': d=r*.95; return '<g stroke="'+c+'" stroke-width="3" stroke-linecap="round"><line x1="'+(x-d)+'" y1="'+(y-d)+'" x2="'+(x+d)+'" y2="'+(y+d)+'"/><line x1="'+(x+d)+'" y1="'+(y-d)+'" x2="'+(x-d)+'" y2="'+(y+d)+'"/></g>';
+   case 'hex': var p=[]; for(var i=0;i<6;i++){var a=Math.PI/3*i-Math.PI/6; p.push((x+r*1.15*Math.cos(a)).toFixed(1)+','+(y+r*1.15*Math.sin(a)).toFixed(1));} return '<polygon points="'+p.join(' ')+'" fill="'+c+'" '+s+'/>';
+   case 'ring': return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#fff" stroke="'+c+'" stroke-width="3"/>';
+   default: return '<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'" '+s+'/>'; } }
+function badge(st){ return '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" style="flex:none">'+mk(st.sh,8,8,5,st.c)+'</svg>'; }
+function nice(lo,hi,zero){ if(zero){lo=Math.min(0,lo);hi=Math.max(0,hi);} if(lo===hi){lo-=2;hi+=2;} var pad=Math.max((hi-lo)*.12,.5);
+  lo=zero&&lo>=0?0:lo-pad; hi=zero&&hi<=0?0:hi+pad; var rough=(hi-lo)/5, steps=[.5,1,2,2.5,5,10,20,25,50], st=steps.find(function(s){return s>=rough;})||10;
+  var a=Math.floor(lo/st)*st, b=Math.ceil(hi/st)*st, t=[]; for(var v=a;v<=b+st*.001;v+=st) t.push(Math.round(v*100)/100); return {min:a,max:b,t:t}; }
+var FF='font-family="Archivo,Arial,sans-serif"';
+
+/* ---------- gráfico de líneas ---------- */
+function lineSVG(recs,W,H,o){ o=o||{};
+  var P={t:o.top||14,r:o.br?70:16,b:40,l:58}, pw=W-P.l-P.r, ph=H-P.t-P.b, all=[];
+  recs.forEach(function(r){ r.mediciones.forEach(function(m){ if(typeof m.temperatura==='number') all.push(m.temperatura); }); });
+  if(!all.length) return '<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="Gráfico vacío"><text x="'+W/2+'" y="'+H/2+'" text-anchor="middle" '+FF+' font-size="15" font-weight="700" fill="#3E5868">Todavía no hay mediciones para graficar.</text></svg>';
+  var ax=nice(Math.min.apply(null,all),Math.max.apply(null,all),false), X=function(m){return P.l+m/20*pw;}, Y=function(v){return P.t+ph-(v-ax.min)/(ax.max-ax.min)*ph;};
+  var s='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="Gráfico de líneas: temperatura en función del tiempo"><rect width="'+W+'" height="'+H+'" fill="#fff"/>';
+  ax.t.forEach(function(t){ s+='<line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+Y(t)+'" y2="'+Y(t)+'" stroke="#E2EBF0"/><text x="'+(P.l-6)+'" y="'+(Y(t)+4)+'" text-anchor="end" '+FF+' font-size="12" font-weight="700" fill="#153244">'+num(t)+'</text>'; });
+  MIN.forEach(function(m){ var e=o.ends&&(m===0||m===20);
+    s+='<line x1="'+X(m)+'" x2="'+X(m)+'" y1="'+P.t+'" y2="'+(P.t+ph)+'" stroke="'+(e?'#FFCC00':'#E2EBF0')+'" stroke-width="'+(e?3:1)+'" stroke-dasharray="'+(e?'6,4':'')+'"/>';
+    s+='<text x="'+X(m)+'" y="'+(P.t+ph+16)+'" text-anchor="middle" '+FF+' font-size="12.5" font-weight="'+(e?800:700)+'" fill="#153244">'+m+'</text>';
+    if(e){ var tg=m===0?'Inicial':'Final'; s+='<rect x="'+(X(m)-28)+'" y="'+(P.t-24)+'" width="56" height="18" rx="4" fill="#FFCC00" stroke="#153244"/><text x="'+X(m)+'" y="'+(P.t-11)+'" text-anchor="middle" '+FF+' font-size="11.5" font-weight="800" fill="#153244">'+tg+'</text>'; } });
+  s+='<line x1="'+P.l+'" y1="'+P.t+'" x2="'+P.l+'" y2="'+(P.t+ph)+'" stroke="#153244" stroke-width="2"/><line x1="'+P.l+'" y1="'+(P.t+ph)+'" x2="'+(W-P.r)+'" y2="'+(P.t+ph)+'" stroke="#153244" stroke-width="2"/>';
+  s+='<text x="'+(P.l+pw/2)+'" y="'+(H-4)+'" text-anchor="middle" '+FF+' font-size="12.5" font-weight="800" fill="#153244">Tiempo (min)</text>';
+  s+='<text x="14" y="'+(P.t+ph/2)+'" text-anchor="middle" '+FF+' font-size="12.5" font-weight="800" fill="#153244" transform="rotate(-90 14 '+(P.t+ph/2)+')">Temperatura (°C)</text>';
+  recs.forEach(function(r,i){ var st=ST[(r.si!==undefined?r.si:i)%ST.length], dim=o.hl&&o.hl!==r.uid;
+    s+='<g class="ser" data-uid="'+esc(r.uid||'eq')+'" opacity="'+(dim?.18:1)+'">';
+    for(var k=0;k<4;k++){ var a=med(r,MIN[k]),b=med(r,MIN[k+1]); if(a!==null&&b!==null) s+='<line x1="'+X(MIN[k])+'" y1="'+Y(a)+'" x2="'+X(MIN[k+1])+'" y2="'+Y(b)+'" stroke="'+st.c+'" stroke-width="'+(r.esTestigo?3.4:2.6)+'" stroke-dasharray="'+st.d+'" stroke-opacity="'+(o.ends?.45:1)+'"/>'; }
+    if(o.br){ var a0=med(r,0),a2=med(r,20); if(a0!==null&&a2!==null){ var xb=X(20)+12+(i%4)*14; s+='<line x1="'+X(0)+'" y1="'+Y(a0)+'" x2="'+xb+'" y2="'+Y(a0)+'" stroke="'+st.c+'" stroke-dasharray="3,3" opacity=".6"/><line x1="'+xb+'" y1="'+Y(a0)+'" x2="'+xb+'" y2="'+Y(a2)+'" stroke="'+st.c+'" stroke-width="3"/>'+mk('circle',xb,Y(a2),3.5,st.c); } }
+    MIN.forEach(function(m){ var v=med(r,m); if(v===null) return; var end=m===0||m===20, op=o.ends&&!end?.3:1, rr=o.ends&&end?7:5.5;
+      s+='<g class="pt" opacity="'+op+'" data-uid="'+esc(r.uid||'eq')+'" data-l="'+esc(r.equipo)+' · '+esc(r.recubrimiento)+'" data-m="'+m+'" data-v="'+tf(v)+'">';
+      if(o.ends&&end) s+='<circle cx="'+X(m)+'" cy="'+Y(v)+'" r="'+(rr+4)+'" fill="none" stroke="#FFCC00" stroke-width="3"/>';
+      s+=mk(st.sh,X(m),Y(v),rr,st.c);
+      if(o.labels||(o.ends&&end&&recs.length<=5)) s+='<text x="'+X(m)+'" y="'+(Y(v)+(i%2?18:-11))+'" text-anchor="middle" '+FF+' font-size="11.5" font-weight="800" fill="#153244" stroke="#fff" stroke-width="3" paint-order="stroke">'+num(v)+'</text>';
+      s+='<circle cx="'+X(m)+'" cy="'+Y(v)+'" r="13" fill="transparent"/></g>'; });
+    s+='</g>'; });
+  return s+'</svg>'; }
+
+/* ---------- gráfico de barras de la variación ---------- */
+function barSVG(recs,W,H,o){ o=o||{};
+  var P={t:22,r:14,b:56,l:58}, pw=W-P.l-P.r, ph=H-P.t-P.b;
+  if(!recs.length) return '<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'"><text x="'+W/2+'" y="'+H/2+'" text-anchor="middle" '+FF+' font-size="15" fill="#3E5868">No hay equipos visibles.</text></svg>';
+  var ds=recs.map(delta).filter(function(d){return d!==null;}), ax=nice(ds.length?Math.min.apply(null,ds.concat([0])):-1, ds.length?Math.max.apply(null,ds.concat([0])):4, true);
+  var Y=function(v){return P.t+ph-(v-ax.min)/(ax.max-ax.min)*ph;}, y0=Y(0), slot=pw/recs.length, bw=Math.min(64,Math.max(22,slot*.55));
+  var s='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="Gráfico de barras de la variación de temperatura"><defs>';
+  ST.forEach(function(st,i){ s+='<pattern id="pt'+i+'" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate('+(i*30)+')"><rect width="8" height="8" fill="'+st.c+'"/>'+(i%2?'<line x1="0" y1="0" x2="0" y2="8" stroke="rgba(255,255,255,.35)" stroke-width="3"/>':'<circle cx="4" cy="4" r="1.4" fill="rgba(255,255,255,.4)"/>')+'</pattern>'; });
+  s+='</defs><rect width="'+W+'" height="'+H+'" fill="#fff"/>';
+  ax.t.forEach(function(t){ var z=Math.abs(t)<.001; s+='<line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+Y(t)+'" y2="'+Y(t)+'" stroke="'+(z?'#153244':'#E2EBF0')+'" stroke-width="'+(z?2.4:1)+'"/><text x="'+(P.l-6)+'" y="'+(Y(t)+4)+'" text-anchor="end" '+FF+' font-size="12" font-weight="'+(z?800:700)+'" fill="#153244">'+num(t,t>0)+'</text>'; });
+  s+='<line x1="'+P.l+'" y1="'+P.t+'" x2="'+P.l+'" y2="'+(P.t+ph)+'" stroke="#153244" stroke-width="2"/>';
+  s+='<text x="14" y="'+(P.t+ph/2)+'" text-anchor="middle" '+FF+' font-size="12.5" font-weight="800" fill="#153244" transform="rotate(-90 14 '+(P.t+ph/2)+')">Variación (°C)</text>';
+  recs.forEach(function(r,i){ var si=(r.si!==undefined?r.si:i)%ST.length, st=ST[si], cx=P.l+slot*i+slot/2, bx=cx-bw/2, d=delta(r), dim=o.hl&&o.hl!==r.uid;
+    s+='<g class="bar" data-uid="'+esc(r.uid)+'" opacity="'+(dim?.22:1)+'" data-l="'+esc(r.equipo)+' · '+esc(r.recubrimiento)+'" data-c="'+(d!==null?tf(med(r,20))+' − '+tf(med(r,0))+' = '+tf(d,true):'Falta la medición de 0 o 20 min')+'">';
+    if(d===null){ s+='<rect x="'+bx+'" y="'+(y0-20)+'" width="'+bw+'" height="20" rx="3" fill="#FDECEC" stroke="#8A1C1C" stroke-dasharray="4,3"/><text x="'+cx+'" y="'+(y0-6)+'" text-anchor="middle" '+FF+' font-size="10.5" font-weight="800" fill="#8A1C1C">sin dato</text>'; }
+    else if(Math.abs(d)<.001){ s+='<rect x="'+bx+'" y="'+(y0-3)+'" width="'+bw+'" height="6" fill="'+st.c+'"/><text x="'+cx+'" y="'+(y0-9)+'" text-anchor="middle" '+FF+' font-size="12.5" font-weight="800" fill="#153244">0,0 °C</text>'; }
+    else { var yv=Y(d), ty=Math.min(y0,yv), h=Math.max(3,Math.abs(yv-y0)); s+='<rect x="'+bx+'" y="'+ty+'" width="'+bw+'" height="'+h+'" fill="url(#pt'+si+')" stroke="#153244" stroke-width="1.6" rx="3"/><text x="'+cx+'" y="'+(d>0?ty-6:ty+h+15)+'" text-anchor="middle" '+FF+' font-size="12.5" font-weight="800" fill="#153244">'+tf(d,true)+'</text>'; }
+    var by=P.t+ph+14; s+=mk(st.sh,cx,by,5,st.c);
+    var e=r.equipo.length>14?r.equipo.slice(0,13)+'…':r.equipo, m=r.recubrimiento.length>16?r.recubrimiento.slice(0,15)+'…':r.recubrimiento;
+    s+='<text x="'+cx+'" y="'+(by+17)+'" text-anchor="middle" '+FF+' font-size="11.5" font-weight="800" fill="#153244">'+esc(e)+'</text><text x="'+cx+'" y="'+(by+31)+'" text-anchor="middle" '+FF+' font-size="11" fill="#3E5868">'+esc(m)+(r.esTestigo?' (testigo)':'')+'</text>';
+    s+='</g>'; });
+  return s+'</svg>'; }
+function sizeOf(el){ var r=el.getBoundingClientRect(); return {w:Math.max(260,Math.floor(r.width)),h:Math.max(150,Math.floor(r.height))}; }
+function tips(box,tip,curso){
+  box.querySelectorAll('.pt,.bar').forEach(function(g){
+    var show=function(e){ var c=g.getAttribute('data-c'); tip.innerHTML='<b>'+esc(g.getAttribute('data-l'))+'</b><br>'+(c?esc(c):'Minuto '+g.getAttribute('data-m')+': '+esc(g.getAttribute('data-v'))); var rb=box.getBoundingClientRect(), x=(e.clientX||rb.left+rb.width/2)-rb.left+12, y=(e.clientY||rb.top+40)-rb.top-44; if(x+230>rb.width) x=rb.width-236; tip.style.left=Math.max(4,x)+'px'; tip.style.top=Math.max(4,y)+'px'; tip.style.display='block'; if(curso) highlight(g.getAttribute('data-uid')); };
+    var hide=function(){ tip.style.display='none'; if(curso) highlight(null); };
+    g.addEventListener('mouseenter',show); g.addEventListener('mousemove',show); g.addEventListener('mouseleave',hide); g.addEventListener('click',show);
+  }); }
+
+/* ================= MODO EQUIPO ================= */
+function readEq(){
+  var err=[], es=parseD($('eqEsp').value,{min:0,max:500}); $('eqEsp').classList.toggle('err',!es.ok); if(!es.ok) err.push('Espesor: '+es.err+'.');
+  var meds=[], n=0;
+  MIN.forEach(function(m){ var el=$('eqT'+m), r=parseD(el.value,{min:-30,max:120}); el.classList.toggle('err',!r.ok); if(!r.ok){ err.push(m+' min: '+r.err+' (de −30 a 120 °C).'); meds.push({minuto:m,temperatura:null}); } else { if(r.v!==null) n++; meds.push({minuto:m,temperatura:r.v}); } });
+  var id=$('eqId').value.trim(), mat=$('eqMat').value.trim(), tes=$('eqTes').checked;
+  return {rec:{uid:'eq',equipo:id||'Equipo sin nombre',recubrimiento:mat||(tes?'Sin recubrimiento':'Sin especificar'),espesorMm:es.ok?es.v:null,esTestigo:tes,esEjemploFicticio:S.eqFict,unidad:'°C',mediciones:meds,si:0}, meta:!!id&&(!!mat||tes), n:n, err:err};
+}
+function renderEq(){
+  var x=readEq(), r=x.rec;
+  $('eqMsg').textContent = x.err.length? x.err[0] : (!x.meta&&x.n? 'Completen el nombre del equipo y el recubrimiento.' : '');
+  var miss=MIN.filter(function(m){return med(r,m)===null;});
+  $('eqNote').textContent = x.n&&miss.length&&miss.length<5 ? 'Faltan las mediciones de '+miss.join(', ')+' min: no se completan ni se estiman.'+(delta(r)===null?' Para calcular la variación hacen falta las de 0 y 20 min.':'') : 'Si falta una medición, déjenla vacía: el gráfico no inventa datos. Pueden usar coma o punto decimal.';
+  var box=$('eqChart'), sz=sizeOf(box); box.innerHTML=lineSVG(x.n?[r]:[],sz.w,sz.h,{labels:true}); tips($('eqChartBox'),$('eqTip'),false);
+  $('mt0').textContent=tf(med(r,0)); $('mt20').textContent=tf(med(r,20)); $('mdt').textContent=tf(delta(r),true);
+  fictBanner();
+}
+function eqJSON(r){ return {app:APP,schemaVersion:VER,tipo:'equipo',esEjemploFicticio:!!r.esEjemploFicticio,exportadoEn:new Date().toISOString(),registro:{equipo:r.equipo,recubrimiento:r.recubrimiento,espesorMm:r.espesorMm,esTestigo:!!r.esTestigo,unidad:'°C',mediciones:r.mediciones.map(function(m){return {minuto:m.minuto,temperatura:m.temperatura};})}}; }
+function report(title,body,fict){
+  return '<!DOCTYPE html><html lang="es-AR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+esc(title)+'</title><style>body{font-family:Archivo,system-ui,Arial,sans-serif;color:#153244;margin:24px auto;max-width:900px;padding:0 16px;line-height:1.45}header{background:#153244;color:#fff;padding:14px 18px;border-radius:12px;border-bottom:5px solid #8DE2D6;margin-bottom:16px}header h1{margin:0;font-size:22px}header p{margin:4px 0 0;color:#8DE2D6;font-size:14px}section{border:2px solid #C9D9DE;border-radius:12px;padding:12px 16px;margin-bottom:14px}h2{margin:0 0 8px;font-size:18px}table{width:100%;border-collapse:collapse;font-size:15px}th{background:#153244;color:#fff;text-align:left;padding:6px 8px}td{border-bottom:1px solid #C9D9DE;padding:6px 8px}.f{background:#FFCC00;border:2px solid #153244;border-radius:8px;padding:8px 12px;font-weight:800;margin-bottom:12px}svg{max-width:100%;height:auto}@media print{section{break-inside:avoid}}</style></head><body>'
+   +'<header><h1>'+esc(title)+'</h1><p>Temperatura bajo control · Desafío 3 · '+new Date().toLocaleString('es-AR')+'</p></header>'+(fict?'<div class="f">Incluye EJEMPLOS FICTICIOS de prueba: no son mediciones reales.</div>':'')+body+'</body></html>'; }
+function eqReport(r){
+  var d=delta(r);
+  var body='<section><h2>Datos del ensayo</h2><p><b>Equipo:</b> '+esc(r.equipo)+' · <b>Recubrimiento:</b> '+esc(r.recubrimiento)+' · <b>Espesor:</b> '+(r.espesorMm!==null?num(r.espesorMm)+' mm':'no medido')+(r.esTestigo?' · <b>Botella sin recubrimiento (testigo)</b>':'')+'</p>'
+   +'<table><thead><tr><th>Tiempo</th>'+MIN.map(function(m){return '<th>'+m+' min</th>';}).join('')+'<th>Variación</th></tr></thead><tbody><tr><td><b>Temperatura</b></td>'+MIN.map(function(m){return '<td>'+tf(med(r,m))+'</td>';}).join('')+'<td><b>'+(d!==null?tf(d,true):'sin calcular')+'</b></td></tr></tbody></table></section>'
+   +'<section><h2>Gráfico de líneas</h2>'+lineSVG([r],820,380,{labels:true})+'</section>';
+  return report('Registro térmico · '+r.equipo,body,r.esEjemploFicticio); }
+function printHTML(html){ var f=document.createElement('iframe'); f.style.cssText='position:fixed;width:0;height:0;border:0'; document.body.appendChild(f); f.srcdoc=html; f.onload=function(){ try{f.contentWindow.focus();f.contentWindow.print();}catch(e){} setTimeout(function(){f.remove();},60000); }; }
+function eqReady(){ var x=readEq(); if(x.err.length||!x.meta||!x.n){ $('eqMsg').textContent = x.err[0] || (!x.meta?'Completen el nombre del equipo y el recubrimiento antes de descargar.':'Carguen al menos una temperatura.'); return null; } return x.rec; }
+$('fEq').addEventListener('input',renderEq); $('eqTes').addEventListener('change',renderEq);
+$('eqClear').onclick=function(){ $('fEq').reset(); S.eqFict=false; renderEq(); say('Formulario limpio.'); };
+$('eqJson').onclick=function(){ var r=eqReady(); if(r) dl('registro-termico_'+slug(r.equipo)+'.json',JSON.stringify(eqJSON(r),null,2),'application/json;charset=utf-8'); };
+$('eqHtml').onclick=function(){ var r=eqReady(); if(r) dl('registro-termico_reporte_'+slug(r.equipo)+'.html',eqReport(r),'text/html;charset=utf-8'); };
+$('eqPrint').onclick=function(){ var r=eqReady(); if(r) printHTML(eqReport(r)); };
+
+/* ================= MODO CURSO ================= */
+function validate(raw){
+  if(!raw||typeof raw!=='object') return {ok:false,err:'registro con formato inválido'};
+  var e=typeof raw.equipo==='string'?raw.equipo.trim():'', m=typeof raw.recubrimiento==='string'?raw.recubrimiento.trim():'';
+  if(!e) return {ok:false,err:'falta el nombre del equipo'}; if(!m) return {ok:false,err:'falta el recubrimiento'};
+  if(raw.unidad&&raw.unidad!=='°C') return {ok:false,err:'la unidad debe ser °C (dice "'+raw.unidad+'")'};
+  if(!Array.isArray(raw.mediciones)) return {ok:false,err:'faltan las mediciones'};
+  var mp={};
+  for(var i=0;i<raw.mediciones.length;i++){ var it=raw.mediciones[i]; if(!it) continue; var mm=Number(it.minuto); if(MIN.indexOf(mm)<0) continue;
+    if(it.temperatura===null||it.temperatura===''||it.temperatura===undefined){ mp[mm]=null; continue; }
+    var p=parseD(it.temperatura,{min:-30,max:120}); if(!p.ok) return {ok:false,err:'temperatura inválida a los '+mm+' min: '+p.err}; mp[mm]=p.v; }
+  var esp=null; if(raw.espesorMm!==null&&raw.espesorMm!==undefined&&raw.espesorMm!==''){ var q=parseD(raw.espesorMm,{min:0,max:500}); if(!q.ok) return {ok:false,err:'espesor inválido'}; esp=q.v; }
+  return {ok:true,rec:{uid:'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),equipo:e,recubrimiento:m,espesorMm:esp,esTestigo:!!raw.esTestigo,esEjemploFicticio:!!raw.esEjemploFicticio,unidad:'°C',mediciones:MIN.map(function(k){return {minuto:k,temperatura:mp.hasOwnProperty(k)?mp[k]:null};}),visible:true}}; }
+function dup(r,skip){ var k=(r.equipo+'||'+r.recubrimiento).toLowerCase(); return S.recs.some(function(x,i){return i!==skip&&(x.equipo+'||'+x.recubrimiento).toLowerCase()===k;}); }
+function add(r){ var used=S.recs.map(function(x){return x.si;}), si=0; while(used.indexOf(si)>=0&&si<ST.length) si++; r.si=si%ST.length; S.recs.push(r); }
+var logs=[];
+function importFiles(list){
+  var files=[].slice.call(list||[]); if(!files.length) return; logs=[];
+  Promise.all(files.map(function(f){ return new Promise(function(ok){ var rd=new FileReader(); rd.onload=function(){ok(rd.result);}; rd.onerror=function(){ok(null);}; rd.readAsText(f); }); })).then(function(texts){
+    files.forEach(function(f,i){
+      if(texts[i]===null){ logs.push(['e',f.name+': no se pudo leer.']); return; }
+      var j; try{ j=JSON.parse(texts[i]); }catch(e){ logs.push(['e',f.name+': no es un archivo JSON válido.']); return; }
+      if(!j||(j.app!==APP&&j.app!=='carrera-termica-stem')){ logs.push(['e',f.name+': no es un archivo de Registro térmico.']); return; }
+      var raws=[]; if(j.tipo==='curso'&&Array.isArray(j.registros)) j.registros.forEach(function(r){ raws.push(Object.assign({},r,{esEjemploFicticio:!!(r.esEjemploFicticio||j.esEjemploFicticio)})); });
+      else if(j.registro) raws.push(Object.assign({},j.registro,{esEjemploFicticio:!!(j.registro.esEjemploFicticio||j.esEjemploFicticio)}));
+      else { logs.push(['e',f.name+': le falta el registro.']); return; }
+      var n=0; raws.forEach(function(rw){ var v=validate(rw); if(!v.ok){ logs.push(['e',f.name+': '+v.err+'.']); return; } if(dup(v.rec)){ logs.push(['w',f.name+': «'+v.rec.equipo+' · '+v.rec.recubrimiento+'» ya estaba cargado; no se repite.']); return; } add(v.rec); n++; });
+      if(n) logs.push(['o',f.name+': '+(n>1?'se sumaron '+n+' registros':'se sumó 1 registro')+'.']);
+    });
+    renderCu(); say(logs.map(function(l){return l[1];}).join(' '));
+  });
+}
+var GUIDE=[
+ 'Sumen los registros que descargaron los equipos. Si alguno falla, usen la carga manual.',
+ 'Paso 1. Todas las líneas en los mismos ejes. ¿Todas las botellas empezaron a la misma temperatura? ¿Cuáles cambiaron más?',
+ 'Paso 2. Para saber cuánto cambió la temperatura, miramos solo el inicio (0 min) y el final (20 min) de cada línea.',
+ 'Paso 3. Restamos: temperatura final − temperatura inicial. Ojo: la temperatura final no es lo mismo que la variación.',
+ 'Paso 4. Cada variación se dibuja como una barra, con la misma escala y el cero a la vista. Toquen una barra para ver de dónde sale.',
+ 'Paso 5. Comparen con la botella sin recubrimiento y revisen sus predicciones.',
+ 'Descarguen el registro colectivo, la tabla y los gráficos para compartirlos en Drive.'];
+function vis(){ return S.recs.filter(function(r){return r.visible;}); }
+function legendHTML(recs){ return recs.map(function(r){ var st=ST[r.si]; return '<button type="button" class="li'+(S.hl===r.uid?' hl':'')+'" data-uid="'+esc(r.uid)+'">'+badge(st)+'<span><b>'+esc(r.equipo)+'</b><small>'+esc(r.recubrimiento)+(r.esTestigo?' · testigo':'')+'</small></span></button>'; }).join(''); }
+function calcRows(recs){ return recs.map(function(r){ var d=delta(r); return '<tr data-uid="'+esc(r.uid)+'"'+(S.hl===r.uid?' class="hl"':'')+'><td><span style="display:inline-flex;gap:5px;align-items:center">'+badge(ST[r.si])+'<b>'+esc(r.equipo)+'</b></span></td><td>'+tf(med(r,20))+' − '+tf(med(r,0))+'</td><td><b>'+(d!==null?tf(d,true):'falta un dato')+'</b></td></tr>'; }).join(''); }
+function renderCu(){
+  var s=S.step, b=$('cbody'), has=S.recs.length>0;
+  document.querySelectorAll('.sp').forEach(function(x){ var k=+x.dataset.s; if(k===s) x.setAttribute('aria-current','step'); else x.removeAttribute('aria-current'); x.disabled = k>0&&!has; });
+  var nav='<div class="nav">'+(s>0?'<button class="btn sm" type="button" id="prv">Anterior</button>':'')+(s>0&&s<6?'<button class="btn sm" type="button" id="rep">Repetir</button>':'')+(s<6?'<button class="btn pri sm" type="button" id="nxt"'+(has?'':' disabled')+'>Siguiente</button>':'')+'</div>';
+  var h='<div class="guide"><p>'+GUIDE[s]+'</p>'+nav+'</div>';
+  var V=vis();
+  if(s===0){
+    h+='<div class="row"><div class="drop" id="drop" tabindex="0" role="button" style="flex:1"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="#153244" d="M11 21h2V11l3.5 3.5 1.4-1.4L12 7.2l-5.9 5.9 1.4 1.4L11 11zM4 3h16v2H4z"/></svg>Arrastren acá los archivos .json de los equipos o hagan clic para elegirlos</div>'
+      +'<button class="btn" type="button" id="man">Carga manual</button>'+(has?'<button class="btn del" type="button" id="clr">Vaciar</button>':'')+'</div>';
+    if(logs.length) h+='<div class="log">'+logs.map(function(l){return '<div class="'+l[0]+'">'+esc(l[1])+'</div>';}).join('')+'</div>';
+    if(!has) h+='<div class="empty">Todavía no hay registros. Pueden probar con los ejemplos ficticios desde «Ayuda y ejemplos».</div>';
+    else h+='<div class="tw"><table class="t"><thead><tr><th>Ver</th><th>Equipo</th><th>Recubrimiento</th><th>Espesor</th>'+MIN.map(function(m){return '<th>'+m+'</th>';}).join('')+'<th>Datos</th><th></th></tr></thead><tbody>'
+      +S.recs.map(function(r,i){ var n=r.mediciones.filter(function(m){return m.temperatura!==null;}).length; return '<tr><td><input type="checkbox" data-v="'+i+'"'+(r.visible?' checked':'')+' aria-label="Mostrar '+esc(r.equipo)+'" style="width:18px;height:18px;accent-color:#153244"></td><td><span style="display:inline-flex;gap:5px;align-items:center">'+badge(ST[r.si])+'<b>'+esc(r.equipo)+'</b>'+(r.esTestigo?' <span class="pill p-t">testigo</span>':'')+'</span></td><td>'+esc(r.recubrimiento)+'</td><td>'+(r.espesorMm!==null?num(r.espesorMm)+' mm':'—')+'</td>'+MIN.map(function(m){return '<td>'+num(med(r,m))+'</td>';}).join('')+'<td><span class="pill '+(n===5?'p-ok':'p-f')+'">'+n+'/5</span></td><td><button class="btn sm" type="button" data-e="'+i+'">Editar</button> <button class="btn sm del" type="button" data-d="'+i+'">Quitar</button></td></tr>'; }).join('')+'</tbody></table></div>';
+  }
+  else if(s===1||s===2){ h+='<div class="pane"><div class="chartbox" style="flex:1" id="cb"><div class="c" id="cc"></div><div class="tip" id="ct"></div></div><div class="legend">'+legendHTML(V)+'</div></div>'; }
+  else if(s===3){ h+='<div class="pane"><div class="chartbox" style="flex:1.1" id="cb"><div class="c" id="cc"></div><div class="tip" id="ct"></div></div><div class="tw" style="flex:1"><table class="t"><thead><tr><th>Equipo</th><th>Final − inicial</th><th>Variación</th></tr></thead><tbody>'+calcRows(V)+'</tbody></table></div></div>'; }
+  else if(s===4){ h+='<div class="pane"><div class="chartbox" style="flex:1.4" id="cb2"><div class="c" id="cc2"></div><div class="tip" id="ct2"></div></div><div class="chartbox" style="flex:1" id="cb"><div class="c" id="cc"></div><div class="tip" id="ct"></div></div></div>'; }
+  else if(s===5){ h+='<div class="pane"><div class="chartbox" style="flex:1" id="cb2"><div class="c" id="cc2"></div><div class="tip" id="ct2"></div></div><div class="cmpbox">'+compareHTML(V)+'</div></div>'; }
+  else if(s===6){ h+='<div class="dls">'
+      +'<button class="btn pri" type="button" id="dJ">Registro colectivo (.json)</button><button class="btn acc" type="button" id="dH">Reporte completo para leer (.html)</button><button class="btn" type="button" id="dC">Tabla de resultados (.csv)</button>'
+      +'<button class="btn" type="button" id="dL">Gráfico de líneas (.svg)</button><button class="btn" type="button" id="dB">Gráfico de barras (.svg)</button><button class="btn" type="button" id="dP">Imprimir o PDF</button></div>'
+      +'<p class="note">La tabla .csv se abre con Google Sheets o Excel y sirve para completar el catálogo de materiales. El registro colectivo .json se puede volver a importar en la pestaña Registros.</p>'; }
+  b.innerHTML=h;
+  // eventos
+  if($('prv')) $('prv').onclick=function(){ S.step--; S.hl=null; renderCu(); };
+  if($('nxt')) $('nxt').onclick=function(){ S.step++; S.hl=null; renderCu(); };
+  if($('rep')) $('rep').onclick=function(){ S.hl=null; renderCu(); say('Se repite el paso '+S.step+'.'); };
+  if(s===0){
+    var dr=$('drop'); dr.onclick=function(){ $('files').click(); }; dr.onkeydown=function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); $('files').click(); } };
+    dr.ondragover=function(e){ e.preventDefault(); dr.classList.add('over'); }; dr.ondragleave=function(){ dr.classList.remove('over'); }; dr.ondrop=function(e){ e.preventDefault(); dr.classList.remove('over'); importFiles(e.dataTransfer.files); };
+    $('man').onclick=function(){ openMan(-1); };
+    if($('clr')) $('clr').onclick=function(){ confirmBox('¿Quieren quitar todos los registros del curso?',function(){ S.recs=[]; logs=[]; renderCu(); fictBanner(); }); };
+    b.querySelectorAll('[data-v]').forEach(function(c){ c.onchange=function(){ S.recs[+c.dataset.v].visible=c.checked; }; });
+    b.querySelectorAll('[data-e]').forEach(function(c){ c.onclick=function(){ openMan(+c.dataset.e); }; });
+    b.querySelectorAll('[data-d]').forEach(function(c){ c.onclick=function(){ var r=S.recs[+c.dataset.d]; confirmBox('¿Quitar el registro «'+r.equipo+' · '+r.recubrimiento+'»?',function(){ S.recs.splice(+c.dataset.d,1); renderCu(); fictBanner(); }); }; });
+  }
+  drawCharts();
+  b.querySelectorAll('.li').forEach(function(x){ var u=x.dataset.uid; x.onmouseenter=function(){highlight(u);}; x.onmouseleave=function(){highlight(null);}; x.onfocus=function(){highlight(u);}; x.onblur=function(){highlight(null);}; x.onclick=function(){ highlight(S.hl===u?null:u); }; });
+  if(s===6){ $('dJ').onclick=dlJSON; $('dH').onclick=function(){ dl('registro-termico_reporte-curso.html',cuReport(),'text/html;charset=utf-8'); }; $('dC').onclick=dlCSV;
+    $('dL').onclick=function(){ dl('registro-termico_lineas.svg',lineSVG(vis(),820,420,{}),'image/svg+xml;charset=utf-8'); }; $('dB').onclick=function(){ dl('registro-termico_barras.svg',barSVG(vis(),820,420,{}),'image/svg+xml;charset=utf-8'); }; $('dP').onclick=function(){ printHTML(cuReport()); }; }
+  fictBanner();
+}
+function drawCharts(){
+  var s=S.step, V=vis();
+  if($('cc')){ var z=sizeOf($('cc')); $('cc').innerHTML=lineSVG(V,z.w,z.h,{ends:s===2||s===3,br:s===3,hl:S.hl,top:s===2||s===3?34:14}); tips($('cb'),$('ct'),true); }
+  if($('cc2')){ var y=sizeOf($('cc2')); $('cc2').innerHTML=barSVG(V,y.w,y.h,{hl:S.hl}); tips($('cb2'),$('ct2'),true); }
+}
+function highlight(u){ S.hl=u;
+  document.querySelectorAll('#cbody .ser,#cbody .bar').forEach(function(g){ g.setAttribute('opacity',(!u||g.getAttribute('data-uid')===u)?'1':'0.2'); });
+  document.querySelectorAll('#cbody .li').forEach(function(x){ x.classList.toggle('hl',x.dataset.uid===u); });
+  document.querySelectorAll('#cbody tr[data-uid]').forEach(function(x){ x.classList.toggle('hl',x.dataset.uid===u); }); }
+function compareHTML(V){
+  var w=V.map(function(r){return {r:r,d:delta(r)};}).filter(function(x){return x.d!==null;});
+  if(w.length<2) return '<div class="b w">Hacen falta al menos dos equipos con mediciones a los 0 y a los 20 minutos.</div>';
+  var t=w.find(function(x){return x.r.esTestigo;}), h='';
+  if(t) h+='<div class="b ok"><b>Comparación con la botella sin recubrimiento</b> ('+tf(t.d,true)+'):<ul>'+w.filter(function(x){return x!==t;}).map(function(x){ var df=Math.round((x.d-t.d)*100)/100; return '<li><b>'+esc(x.r.recubrimiento)+'</b>: '+tf(x.d,true)+'; '+(Math.abs(df)<=SMALL?'diferencia pequeña con la botella sin recubrimiento':'diferencia de '+tf(Math.abs(df))+' respecto de la botella sin recubrimiento')+'.</li>'; }).join('')+'</ul></div>';
+  else h+='<div class="b w">Ningún registro está marcado como botella sin recubrimiento. Pueden marcarlo con «Editar» en Registros.</div>';
+  var sm=[]; for(var i=0;i<w.length;i++) for(var j=i+1;j<w.length;j++){ var df=Math.abs(w[i].d-w[j].d); if(df<=SMALL) sm.push(esc(w[i].r.recubrimiento)+' y '+esc(w[j].r.recubrimiento)+' ('+tf(df)+')'); }
+  if(sm.length) h+='<div class="b w"><b>Diferencias de '+num(SMALL)+' °C o menos</b> pueden deberse a la medición o al momento de la lectura. Antes de decir que un material es mejor, conviene repetir la prueba.<ul>'+sm.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul></div>';
+  return h; }
+function dlJSON(){ if(!S.recs.length) return; dl('registro-termico_curso.json',JSON.stringify({app:APP,schemaVersion:VER,tipo:'curso',esEjemploFicticio:S.recs.some(function(r){return r.esEjemploFicticio;}),exportadoEn:new Date().toISOString(),registros:S.recs.map(function(r){return {equipo:r.equipo,recubrimiento:r.recubrimiento,espesorMm:r.espesorMm,esTestigo:r.esTestigo,esEjemploFicticio:r.esEjemploFicticio,unidad:'°C',mediciones:r.mediciones};})},null,2),'application/json;charset=utf-8'); }
+function dlCSV(){ var q=function(t){return '"'+String(t).replace(/"/g,'""')+'"';};
+  var rows=[['Equipo','Recubrimiento','Espesor (mm)','Sin recubrimiento','0 min (°C)','5 min (°C)','10 min (°C)','15 min (°C)','20 min (°C)','Variación (°C)'].map(q).join(';')];
+  S.recs.forEach(function(r){ var d=delta(r); rows.push([q(r.equipo),q(r.recubrimiento),r.espesorMm!==null?num(r.espesorMm):'',r.esTestigo?'Sí':'No'].concat(MIN.map(function(m){var v=med(r,m);return v!==null?num(v):'';}),[d!==null?num(d,true):'']).join(';')); });
+  dl('registro-termico_tabla.csv','﻿'+rows.join('\r\n'),'text/csv;charset=utf-8'); }
+function cuReport(){ var V=vis();
+  var body='<section><h2>Mediciones y variaciones</h2><table><thead><tr><th>Equipo</th><th>Recubrimiento</th><th>Espesor</th>'+MIN.map(function(m){return '<th>'+m+' min</th>';}).join('')+'<th>Final − inicial</th></tr></thead><tbody>'
+   +V.map(function(r){ var d=delta(r); return '<tr><td><b>'+esc(r.equipo)+'</b>'+(r.esTestigo?' (sin recubrimiento)':'')+'</td><td>'+esc(r.recubrimiento)+'</td><td>'+(r.espesorMm!==null?num(r.espesorMm)+' mm':'—')+'</td>'+MIN.map(function(m){return '<td>'+tf(med(r,m))+'</td>';}).join('')+'<td><b>'+(d!==null?tf(d,true):'sin calcular')+'</b></td></tr>'; }).join('')+'</tbody></table></section>'
+   +'<section><h2>Gráfico de líneas</h2>'+lineSVG(V,840,420,{})+'</section><section><h2>Gráfico de barras: variación de temperatura</h2>'+barSVG(V,840,420,{})+'</section><section><h2>Comparación</h2>'+compareHTML(V).replace(/class="b (ok|w)"/g,'')+'</section>';
+  return report('Registro térmico · Resultados del curso',body,V.some(function(r){return r.esEjemploFicticio;})); }
+/* carga manual */
+function openMan(i){ S.editIdx=i; $('mnMsg').textContent=''; var r=i>=0?S.recs[i]:null;
+  $('mManT').textContent=r?'Editar registro':'Carga manual de un registro';
+  $('mnId').value=r?r.equipo:''; $('mnMat').value=r?r.recubrimiento:''; $('mnEsp').value=r&&r.espesorMm!==null?num(r.espesorMm):''; $('mnTes').checked=r?r.esTestigo:false;
+  MIN.forEach(function(m){ var v=r?med(r,m):null; $('mn'+m).value=v!==null?num(v):''; });
+  openModal('mMan',$('mnId')); }
+$('mnSave').onclick=function(){
+  var raw={equipo:$('mnId').value,recubrimiento:$('mnMat').value||($('mnTes').checked?'Sin recubrimiento':''),espesorMm:$('mnEsp').value,esTestigo:$('mnTes').checked,unidad:'°C',mediciones:MIN.map(function(m){return {minuto:m,temperatura:$('mn'+m).value};})};
+  var v=validate(raw); if(!v.ok){ $('mnMsg').textContent='Revisen: '+v.err+'.'; return; }
+  var i=S.editIdx; if(dup(v.rec,i)){ $('mnMsg').textContent='Ya hay un registro con ese equipo y ese recubrimiento.'; return; }
+  if(i>=0){ var o=S.recs[i]; v.rec.uid=o.uid; v.rec.si=o.si; v.rec.visible=o.visible; v.rec.esEjemploFicticio=false; S.recs[i]=v.rec; } else add(v.rec);
+  closeModal('mMan'); renderCu(); say('Registro guardado.'); };
+/* modales */
+var lastF=null;
+function openModal(id,focusEl){ lastF=document.activeElement; $(id).classList.add('on'); (focusEl||$(id).querySelector('button')).focus(); }
+function closeModal(id){ $(id).classList.remove('on'); if(lastF&&document.body.contains(lastF)) lastF.focus(); }
+document.querySelectorAll('[data-close]').forEach(function(b){ b.onclick=function(){ closeModal(b.dataset.close); }; });
+document.addEventListener('keydown',function(e){ if(e.key!=='Escape') return; ['mConf','mMan','mHelp'].some(function(id){ if($(id).classList.contains('on')){ closeModal(id); return true; } }); });
+function confirmBox(msg,fn){ $('mConfMsg').textContent=msg; S.conf=fn; openModal('mConf',$('cfNo')); }
+$('cfNo').onclick=function(){ S.conf=null; closeModal('mConf'); };
+$('cfSi').onclick=function(){ var f=S.conf; S.conf=null; closeModal('mConf'); if(f) f(); };
+/* ayuda y ejemplos ficticios */
+$('helpBtn').onclick=function(){ openModal('mHelp'); };
+function fictRec(x){ return {equipo:x.equipo,recubrimiento:x.recubrimiento,espesorMm:x.espesorMm,esTestigo:x.esTestigo,esEjemploFicticio:true,unidad:'°C',mediciones:MIN.map(function(m,i){return {minuto:m,temperatura:x.m[i]};})}; }
+$('hEqDemo').onclick=function(){ var x=FICT[1]; $('eqId').value=x.equipo; $('eqMat').value=x.recubrimiento; $('eqEsp').value=num(x.espesorMm); $('eqTes').checked=false; MIN.forEach(function(m,i){ $('eqT'+m).value=x.m[i]!==null?num(x.m[i]):''; }); S.eqFict=true; closeModal('mHelp'); setMode('eq'); renderEq(); say('Se cargó un ejemplo ficticio.'); };
+$('hCuDemo').onclick=function(){ FICT.forEach(function(x){ var v=validate(fictRec(x)); if(v.ok&&!dup(v.rec)) add(v.rec); }); closeModal('mHelp'); setMode('cu'); S.step=0; renderCu(); say('Se cargaron ejemplos ficticios.'); };
+$('hDlDemo').onclick=function(){ FICT.forEach(function(x,i){ var r=fictRec(x); setTimeout(function(){ dl('FICTICIO_'+slug(x.equipo)+'.json',JSON.stringify(eqJSON(r),null,2),'application/json;charset=utf-8'); },i*350); }); };
+$('clearFict').onclick=function(){ if(S.eqFict){ $('fEq').reset(); S.eqFict=false; renderEq(); } S.recs=S.recs.filter(function(r){return !r.esEjemploFicticio;}); if(S.mode==='cu') renderCu(); fictBanner(); say('Se quitaron los ejemplos ficticios.'); };
+$('files').onchange=function(e){ importFiles(e.target.files); e.target.value=''; };
+/* modos */
+function setMode(m){ S.mode=m; $('mEq').setAttribute('aria-selected',m==='eq'); $('mCu').setAttribute('aria-selected',m==='cu'); $('vEq').classList.toggle('on',m==='eq'); $('vCu').classList.toggle('on',m==='cu'); if(m==='eq') renderEq(); else renderCu(); }
+$('mEq').onclick=function(){ setMode('eq'); }; $('mCu').onclick=function(){ setMode('cu'); };
+document.querySelectorAll('.sp').forEach(function(x){ x.onclick=function(){ S.step=+x.dataset.s; S.hl=null; renderCu(); }; });
+var rt; window.addEventListener('resize',function(){ clearTimeout(rt); rt=setTimeout(function(){ if(S.mode==='eq') renderEq(); else drawCharts(); },120); });
+renderEq();
+window.__ct={S:S,delta:delta};
+})();
+</script>
+</body>
+</html>
