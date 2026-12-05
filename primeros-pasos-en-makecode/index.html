@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Primeros pasos en MakeCode · Temperatura bajo control</title>
+<style>
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-400.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-600.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-700.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-800.css');
+:root{--azul:#153244;--verde1:#8DE2D6;--verde2:#79C7C3;--amarillo:#FFCC00;--fondo:#F2F7F8;--borde:#C9D9DE;--texto2:#3E5868;
+  --font:'Archivo',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:transparent;font-family:var(--font);color:var(--azul)}
+button{font-family:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+.app{max-width:980px;height:500px;margin:0 auto;background:#fff;border:2px solid var(--verde2);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;align-items:center;gap:14px;padding:7px 16px;background:var(--azul);color:#fff;min-height:50px}
+.top h1{margin:0;font-size:19px;font-weight:800;white-space:nowrap}
+.prog{flex:1;display:flex;align-items:center;justify-content:flex-end;gap:10px}
+.prog .lbl{font-size:14px;font-weight:700;white-space:nowrap}
+.bar{width:180px;height:8px;border-radius:4px;background:rgba(255,255,255,.25);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--amarillo);transition:width .2s}
+.main{flex:1;display:grid;grid-template-columns:1.55fr 1fr;gap:14px;padding:12px 16px 8px;min-height:0}
+.shot{position:relative;align-self:start;border:2px solid var(--borde);border-radius:10px;overflow:hidden;aspect-ratio:16/9;background:var(--fondo)}
+.shot img{display:block;width:100%;height:100%;object-fit:cover}
+.mark{position:absolute;border:3px solid var(--amarillo);border-radius:8px;box-shadow:0 0 0 2px rgba(21,50,68,.55);pointer-events:none}
+.num{position:absolute;width:26px;height:26px;border-radius:50%;background:var(--amarillo);color:var(--azul);font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--azul);pointer-events:none}
+.cap{font-size:12px;color:var(--texto2);margin-top:5px;line-height:1.3}
+.txt{display:flex;flex-direction:column;gap:9px;min-height:0}
+.txt .step{font-size:13px;font-weight:800;color:var(--texto2);text-transform:uppercase;letter-spacing:.05em}
+.txt h2{margin:0;font-size:21px;font-weight:800;line-height:1.2}
+.txt p{margin:0;font-size:16px;line-height:1.4}
+.txt ol{margin:0;padding-left:22px;font-size:15.5px;line-height:1.4}
+.txt ol li{margin-bottom:3px}
+.legend{list-style:none;margin:0;padding:0;font-size:15px;line-height:1.35;display:flex;flex-direction:column;gap:5px}
+.legend li{display:flex;gap:8px;align-items:flex-start}
+.legend b.n{flex:none;width:22px;height:22px;border-radius:50%;background:var(--amarillo);display:flex;align-items:center;justify-content:center;font-size:13px}
+.note{border-left:5px solid var(--amarillo);background:#FFF8D6;border-radius:8px;padding:7px 10px;font-size:14.5px;line-height:1.35}
+.note.v{border-color:var(--verde2);background:#E3F6F3}
+.ext{display:inline-flex;align-items:center;gap:6px;font-weight:800;color:var(--azul);background:var(--verde1);border-radius:9px;padding:7px 12px;text-decoration:none;font-size:15px;align-self:flex-start}
+.ext svg{width:15px;height:15px}
+.usb{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:2px}
+.usb div{background:var(--fondo);border-radius:9px;padding:6px;font-size:13px;line-height:1.25;text-align:center}
+.usb svg{display:block;margin:0 auto 4px;width:40px;height:34px}
+.bot{display:flex;align-items:center;gap:10px;padding:7px 16px;border-top:2px solid var(--fondo);min-height:54px}
+.btn{display:inline-flex;align-items:center;gap:7px;font-size:16px;font-weight:800;border-radius:10px;padding:8px 16px;border:2px solid var(--azul);background:#fff;cursor:pointer;min-height:42px}
+.btn.pri{background:var(--azul);color:#fff}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn svg{width:18px;height:18px}
+.dots{flex:1;display:flex;justify-content:center;gap:5px;flex-wrap:wrap}
+.dots button{width:26px;height:26px;border-radius:50%;border:2px solid var(--borde);background:#fff;font-size:12px;font-weight:800;cursor:pointer;padding:0}
+.dots button[aria-current="step"]{background:var(--azul);border-color:var(--azul);color:#fff}
+.dots button.seen{border-color:var(--verde2);background:var(--fondo)}
+.zoom{position:absolute;right:8px;bottom:8px;border:2px solid var(--azul);background:#fff;border-radius:8px;padding:4px 8px;font-weight:800;font-size:13px;cursor:pointer;display:flex;gap:5px;align-items:center}
+.zoom svg{width:15px;height:15px}
+.lb{position:absolute;inset:0;background:rgba(21,50,68,.92);display:none;align-items:center;justify-content:center;z-index:9;padding:44px 14px 14px}
+.lb.on{display:flex}
+.lb img{max-width:100%;max-height:100%;border-radius:8px;background:#fff}
+.lb button{position:absolute;top:8px;right:10px;border:2px solid #fff;background:var(--azul);color:#fff;border-radius:8px;font-weight:800;font-size:14px;padding:5px 12px;cursor:pointer}
+.app{position:relative}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:860px){
+  .main{grid-template-columns:1.3fr 1fr;gap:10px}
+  .txt h2{font-size:18px}.txt p,.txt ol{font-size:14.5px}.legend{font-size:14px}.note{font-size:13.5px}
+  .dots button{width:22px;height:22px;font-size:11px}.bar{width:110px}.top h1{font-size:17px}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <h1>Primeros pasos en MakeCode</h1>
+    <div class="prog"><span class="lbl" id="plbl" aria-live="polite"></span><span class="bar" aria-hidden="true"><i id="pbar"></i></span></div>
+  </header>
+  <main class="main">
+    <figure class="shot" id="shot" style="margin:0"><img id="img" alt=""><div id="marks"></div><button type="button" class="zoom" id="zbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6M10 7v6M7 10h6"/></svg>Ampliar</button></figure>
+    <section class="txt" id="txt" aria-live="polite"></section>
+  </main>
+  <footer class="bot">
+    <button type="button" class="btn" id="prev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M15 5l-7 7 7 7"/></svg>Anterior</button>
+    <nav class="dots" id="dots" aria-label="Pasos del tutorial"></nav>
+    <button type="button" class="btn pri" id="next">Siguiente<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M9 5l7 7-7 7"/></svg></button>
+  </footer>
+  <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Captura ampliada"><button type="button" id="lbx">Cerrar</button><img id="lbi" alt=""></div>
+</div>
+<script>
+(function(){
+'use strict';
+/* coordenadas en píxeles de la captura original (800 × 450) */
+var EXT='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg>';
+var S=[
+ {img:'01-inicio',alt:'Pantalla de inicio de MakeCode para micro:bit, con el botón Nuevo proyecto.',marks:[[48,226,186,110,1]],
+  t:'Abrir MakeCode',h:'<p>Abran el editor en el navegador. No hace falta crear una cuenta.</p><a class="ext" href="https://makecode.microbit.org/" target="_blank" rel="noopener">makecode.microbit.org'+EXT+'<span class="sr"> (sitio externo, se abre en otra pestaña)</span></a><p>En la pantalla de inicio, toquen <b>Nuevo proyecto</b>.</p>'},
+ {img:'02-crear-proyecto',alt:'Ventana Crear un proyecto con el nombre escrito y el botón Crear.',marks:[[217,203,366,36,1],[474,299,112,36,2]],
+  t:'Crear el proyecto',h:'<ul class="legend"><li><b class="n">1</b><span>Escriban un nombre para el proyecto.</span></li><li><b class="n">2</b><span>Toquen <b>Crear</b>.</span></li></ul><p>MakeCode guarda el proyecto en este navegador.</p>'},
+ {img:'03-editor',alt:'Editor de MakeCode con el simulador a la izquierda, las categorías de bloques en el centro y el área de programación a la derecha.',marks:[[10,46,226,226,1],[250,70,136,316,2],[392,40,406,346,3]],
+  t:'Conocer el editor',h:'<ul class="legend"><li><b class="n">1</b><span><b>Simulador:</b> una micro:bit en pantalla para probar el programa.</span></li><li><b class="n">2</b><span><b>Categorías:</b> cada color agrupa bloques que hacen cosas parecidas.</span></li><li><b class="n">3</b><span><b>Área de programación:</b> acá se arman los programas con bloques.</span></li></ul>'},
+ {img:'04-categoria-entrada',alt:'Categoría Entrada abierta, con el bloque al presionarse el botón A.',marks:[[250,102,136,30,1],[398,82,196,72,2]],
+  t:'Buscar un bloque',h:'<ul class="legend"><li><b class="n">1</b><span>Toquen la categoría <b>Entrada</b>.</span></li><li><b class="n">2</b><span>Busquen el bloque <b>al presionarse el botón A</b>.</span></li></ul><p>Este bloque es un <b>evento</b>: lo que se coloque adentro se ejecuta cada vez que alguien presiona el botón A.</p>'},
+ {img:'05-evento-boton-a',alt:'Bloque al presionarse el botón A ubicado en el área de programación.',marks:[[440,210,196,104,1]],
+  t:'Arrastrar el bloque',h:'<p>Arrastren el bloque hasta el área de programación y suéltenlo en un lugar libre.</p><div class="note v">Para borrar un bloque, arrástrenlo de vuelta hacia las categorías.</div>'},
+ {img:'06-categoria-basico',alt:'Categoría Básico abierta, con el bloque mostrar ícono.',marks:[[250,70,136,30,1],[398,292,154,46,2]],
+  t:'Elegir una acción',h:'<ul class="legend"><li><b class="n">1</b><span>Toquen la categoría <b>Básico</b>.</span></li><li><b class="n">2</b><span>Busquen el bloque <b>mostrar ícono</b>.</span></li></ul><p>Este bloque es una acción: enciende las luces de la pantalla de la placa formando un dibujo.</p>'},
+ {img:'07-bloques-encastrados',alt:'El bloque mostrar ícono encastrado dentro del bloque al presionarse el botón A.',marks:[[450,252,154,42,1]],
+  t:'Encastrar los bloques',h:'<p>Arrastren <b>mostrar ícono</b> hasta adentro del evento. Cuando queda bien ubicado, encaja como una pieza de rompecabezas.</p><p>Unir los bloques significa: <b>cuando se presione A, mostrar el ícono</b>.</p>'},
+ {img:'08-simulador-corazon',alt:'Simulador mostrando un corazón en la pantalla después de presionar el botón A.',marks:[[18,120,40,40,1],[60,80,128,112,2]],
+  t:'Probar en el simulador',h:'<ul class="legend"><li><b class="n">1</b><span>Presionen el botón <b>A</b> del simulador.</span></li><li><b class="n">2</b><span>La pantalla muestra el ícono.</span></li></ul><div class="note">El simulador sirve para probar la idea. No reemplaza la prueba con la placa real: los sensores conectados a la placa se prueban en la micro:bit.</div>'},
+ {img:'09-elegir-icono',alt:'Selector de íconos abierto sobre el bloque mostrar ícono.',marks:[[414,30,316,240,1]],
+  t:'Modificar el programa',h:'<p>Toquen el dibujo del bloque <b>mostrar ícono</b>. Se abre la lista de íconos: elijan otro.</p><p>Cada cambio en los bloques actualiza el programa.</p>'},
+ {img:'10-simulador-nuevo-icono',alt:'Simulador mostrando el nuevo ícono después de presionar A.',marks:[[60,80,128,112,1],[543,256,52,28,2]],
+  t:'Probar otra vez',h:'<p>El simulador se reinicia solo. Presionen <b>A</b> de nuevo y comprueben que aparece el ícono nuevo.</p><p>Probar, revisar y volver a probar es parte de programar.</p>'},
+ {img:'03-editor',alt:'Editor de MakeCode con el botón Descargar resaltado.',marks:[[10,398,230,46,1]],
+  t:'Pasar el programa a la placa',h:'<div class="usb"><div><svg viewBox="0 0 40 34"><rect x="3" y="4" width="34" height="22" rx="3" fill="#153244"/><rect x="16" y="26" width="8" height="5" fill="#153244"/></svg>Conecten la placa por USB</div><div><svg viewBox="0 0 40 34"><rect x="6" y="3" width="28" height="28" rx="4" fill="#FFCC00"/><path d="M20 8v14M14 16l6 6 6-6" stroke="#153244" stroke-width="3" fill="none"/></svg>Toquen <b>Descargar</b>: se guarda un archivo .hex</div><div><svg viewBox="0 0 40 34"><rect x="4" y="6" width="32" height="22" rx="3" fill="#8DE2D6"/><path d="M12 17h16M22 11l6 6-6 6" stroke="#153244" stroke-width="3" fill="none"/></svg>Arrástrenlo a la unidad MICROBIT</div><div><svg viewBox="0 0 40 34"><rect x="8" y="4" width="24" height="26" rx="4" fill="#153244"/><circle cx="20" cy="17" r="4" fill="#FFCC00"/></svg>Esperen que deje de titilar la luz</div></div><p>Después, presionen A en la placa real.</p>'},
+ {img:'11-extensiones',alt:'Galería de Extensiones de MakeCode con el buscador.',marks:[[116,74,556,40,1]],
+  t:'Dónde están las extensiones',h:'<p>Al final de la lista de categorías está <b>Extensiones</b>. Ahí se agregan bloques para sensores y otros accesorios.</p><div class="note v">En este tutorial no hace falta instalar nada. El programa modelo del sensor ya trae sus extensiones.</div>'},
+ {img:'07-bloques-encastrados',alt:'Programa terminado: al presionarse el botón A, mostrar ícono.',marks:[],
+  t:'Listo para el programa modelo',h:'<p>Ya saben abrir un proyecto, buscar bloques, encastrarlos, probar en el simulador y pasar el programa a la placa.</p><p>Ahora trabajen con el <b>programa modelo</b> para registrar la temperatura del agua.</p><a class="ext" href="https://makecode.microbit.org/" target="_blank" rel="noopener">Abrir MakeCode'+EXT+'<span class="sr"> (sitio externo, se abre en otra pestaña)</span></a>'}
+];
+var cur=0, seen={0:true};
+function $(i){return document.getElementById(i);}
+var dots=$('dots');
+S.forEach(function(s,i){ var b=document.createElement('button'); b.type='button'; b.textContent=i+1; b.setAttribute('aria-label','Paso '+(i+1)+': '+s.t); b.addEventListener('click',function(){go(i);}); dots.appendChild(b); });
+function go(i){
+  cur=Math.max(0,Math.min(S.length-1,i)); seen[cur]=true; var s=S[cur];
+  var img=$('img'); img.src='img/'+s.img+'.webp'; img.alt=s.alt;
+  $('marks').innerHTML=s.marks.map(function(m){
+    var st='left:'+(m[0]/8)+'%;top:'+(m[1]/4.5)+'%;width:'+(m[2]/8)+'%;height:'+(m[3]/4.5)+'%';
+    var nx=Math.min(96,Math.max(0,(m[0]+m[2])/8-2)), ny=Math.max(0,m[1]/4.5-4);
+    return '<div class="mark" style="'+st+'"></div>'+(s.marks.length>1||m[4]>1?'<div class="num" style="left:calc('+nx+'% - 6px);top:calc('+ny+'% - 2px)">'+m[4]+'</div>':'');
+  }).join('');
+  $('txt').innerHTML='<span class="step">Paso '+(cur+1)+' de '+S.length+'</span><h2 id="tt" tabindex="-1">'+s.t+'</h2>'+s.h;
+  $('plbl').textContent='Paso '+(cur+1)+' de '+S.length;
+  $('pbar').style.width=((cur+1)/S.length*100)+'%';
+  [].forEach.call(dots.children,function(b,k){ if(k===cur) b.setAttribute('aria-current','step'); else b.removeAttribute('aria-current'); b.classList.toggle('seen',!!seen[k]&&k!==cur); });
+  $('prev').disabled=cur===0; $('next').disabled=cur===S.length-1;
+}
+$('prev').addEventListener('click',function(){go(cur-1);});
+$('next').addEventListener('click',function(){go(cur+1);});
+document.addEventListener('keydown',function(e){ if(document.getElementById('lb').classList.contains('on'))return; if(e.target.closest&&e.target.closest('a,input,textarea'))return; if(e.key==='ArrowRight'){go(cur+1);} if(e.key==='ArrowLeft'){go(cur-1);} });
+var last=null;
+$('zbtn').addEventListener('click',function(){ last=document.activeElement; $('lbi').src=$('img').src; $('lbi').alt=$('img').alt; $('lb').classList.add('on'); $('lbx').focus(); });
+function closeLb(){ $('lb').classList.remove('on'); (last||$('zbtn')).focus(); }
+$('lbx').addEventListener('click',closeLb);
+$('lb').addEventListener('click',function(e){ if(e.target===this) closeLb(); });
+document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&$('lb').classList.contains('on')) closeLb(); if($('lb').classList.contains('on')&&e.key==='Tab'){ e.preventDefault(); $('lbx').focus(); } },true);
+go(0);
+})();
+</script>
+</body>
+</html>
