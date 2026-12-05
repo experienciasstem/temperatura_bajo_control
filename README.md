@@ -11,4 +11,3 @@ Recursos interactivos de la secuencia «Temperatura bajo control» (6.º grado).
 | D3 | Registro térmico | https://experienciasstem.github.io/temperatura_bajo_control/registro-termico.html |
 
 Prototipos en revisión. La tipografía Archivo se carga desde jsDelivr; las versiones del ZIP de entrega la llevan incorporada.
-`carrera-termica.html` redirige a `registro-termico.html` (nombre anterior del recurso).
