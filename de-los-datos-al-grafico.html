@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>De los datos al gráfico · Temperatura bajo control</title>
+<style>
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-400.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-600.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-700.css');
+@import url('https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.3.0/latin-800.css');
+:root{
+  --azul:#153244; --verde1:#8DE2D6; --verde2:#79C7C3; --amarillo:#FFCC00; --blanco:#FFFFFF;
+  --fondo:#F2F7F8; --borde:#C9D9DE; --texto2:#3E5868; --error:#9B1C1C; --errorbg:#FDECEC; --avisobg:#FFF8D6; --okbg:#E3F6F3;
+  --sel:#DDF5F1;
+  --font:'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:transparent;font-family:var(--font);color:var(--azul)}
+button,input,select{font-family:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+.app{position:relative;max-width:980px;height:500px;margin:0 auto;background:#fff;border:2px solid var(--verde2);border-radius:14px;display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;align-items:center;gap:12px;padding:6px 14px;background:var(--azul);color:#fff;min-height:48px}
+.top h1{margin:0;font-size:19px;font-weight:800;white-space:nowrap}
+.prog{flex:1;display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.prog .lbl{font-size:14px;font-weight:700;white-space:nowrap}
+.bars{display:flex;gap:4px}
+.bars i{display:block;width:26px;height:8px;border-radius:4px;background:rgba(255,255,255,.25)}
+.bars i.done{background:var(--verde2)}
+.bars i.cur{background:var(--amarillo)}
+.tbtn{border:2px solid var(--verde2);background:transparent;color:#fff;border-radius:9px;padding:4px 10px;font-size:14px;font-weight:800;cursor:pointer;min-height:34px}
+/* barra de acciones */
+.tool{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--fondo);border-bottom:2px solid var(--borde);min-height:48px;position:relative;z-index:1}
+.abtn{display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:800;border-radius:9px;padding:6px 12px;border:2px solid var(--azul);background:#fff;cursor:pointer;min-height:36px;white-space:nowrap}
+.abtn svg{width:17px;height:17px}
+.abtn.pri{background:var(--azul);color:#fff}
+.abtn:disabled{opacity:.38;cursor:not-allowed}
+.abtn.ghost{border-color:var(--borde);font-weight:700}
+.sep{width:2px;align-self:stretch;background:var(--borde);margin:2px 2px}
+.fname{font-size:14px;color:var(--texto2);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:right}
+.ficticio{display:inline-flex;align-items:center;gap:4px;background:var(--amarillo);color:var(--azul);font-weight:800;font-size:13px;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.menu{position:absolute;top:44px;background:#fff;border:2px solid var(--azul);border-radius:10px;box-shadow:0 6px 18px rgba(21,50,68,.25);padding:4px;z-index:20;min-width:190px}
+.menu button{display:flex;align-items:center;gap:10px;width:100%;border:none;background:none;padding:7px 10px;font-size:15px;font-weight:700;border-radius:7px;cursor:pointer;text-align:left}
+.menu button:hover,.menu button:focus-visible{background:var(--sel)}
+.menu svg{width:26px;height:20px}
+/* cuerpo */
+.body{flex:1;display:grid;grid-template-columns:1.05fr 1fr;min-height:0}
+.gridwrap{display:flex;flex-direction:column;border-right:2px solid var(--borde);min-height:0;position:relative}
+table.sheet{border-collapse:collapse;width:100%;table-layout:fixed;font-size:14px;font-variant-numeric:tabular-nums}
+table.sheet th,table.sheet td{border:1px solid var(--borde);height:26px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+table.sheet thead th{background:#E7EFF1;font-weight:800;text-align:center;height:28px;padding:0}
+table.sheet thead th.rn{width:38px}
+table.sheet thead th button{width:100%;height:100%;border:none;background:none;font-weight:800;font-size:14px;cursor:pointer}
+table.sheet thead th.csel{background:var(--verde2)}
+table.sheet td.rn{background:#E7EFF1;text-align:center;font-weight:700;color:var(--texto2);font-size:13px;padding:0}
+table.sheet tr.hdr td{font-weight:800;background:#F7FAFB}
+table.sheet td.csel{background:var(--sel)}
+table.sheet tr.hdr td.csel{background:#C4EDE7}
+table.sheet td.bad{background:var(--errorbg);color:var(--error);font-weight:700}
+table.sheet td.bad::before{content:"! ";font-weight:800}
+table.sheet td.warn{background:var(--avisobg)}
+table.sheet td.num{text-align:right}
+.tag{display:inline-block;font-size:11px;font-weight:800;border-radius:4px;padding:0 4px;margin-left:4px;vertical-align:1px}
+.tag.t{background:var(--azul);color:#fff}
+.tag.c{background:var(--amarillo);color:var(--azul)}
+.pager{display:flex;align-items:center;gap:8px;padding:6px 8px;margin-top:auto;border-top:1px solid var(--borde);font-size:14px;color:var(--texto2);font-weight:700}
+.pager button{border:2px solid var(--azul);background:#fff;border-radius:7px;min-width:34px;height:30px;cursor:pointer;font-weight:800}
+.pager button:disabled{opacity:.3;cursor:not-allowed}
+.emptygrid{flex:1;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--texto2);font-size:16px;padding:20px;line-height:1.4}
+.side{display:flex;flex-direction:column;min-height:0;padding:10px 12px;gap:8px;position:relative}
+.side h2{margin:0;font-size:17px;font-weight:800}
+.info{font-size:14px;line-height:1.35;color:var(--texto2)}
+.rep{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:14px}
+.rep b{font-weight:800}
+.issues{list-style:none;margin:0;padding:0;font-size:13.5px;line-height:1.3;display:flex;flex-direction:column;gap:4px}
+.issues li{border-radius:7px;padding:4px 8px}
+.issues li.e{background:var(--errorbg);color:var(--error);font-weight:700}
+.issues li.w{background:var(--avisobg)}
+.issues li.o{background:var(--okbg)}
+.mapf{display:grid;grid-template-columns:auto 1fr;gap:6px 8px;align-items:center;font-size:14px}
+.mapf label{font-weight:800}
+select,input[type=text]{font-size:15px;padding:4px 8px;border:2px solid var(--borde);border-radius:8px;background:#fff;min-height:34px;width:100%}
+select:focus,input[type=text]:focus{border-color:var(--azul);outline:none;box-shadow:0 0 0 3px rgba(141,226,214,.7)}
+.chk{display:flex;gap:8px;align-items:flex-start;font-size:14px;line-height:1.3}
+.chk input{width:18px;height:18px;flex:none;margin-top:1px}
+.chartbox{flex:1;min-height:0;border:2px solid var(--borde);border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.chartbox svg{width:100%;height:100%}
+.edit{display:grid;grid-template-columns:auto 1fr auto;gap:5px 8px;align-items:center;font-size:14px}
+.edit label{font-weight:800}
+.ins{border:2px solid var(--azul);background:#fff;border-radius:7px;font-weight:800;font-size:13px;padding:3px 7px;cursor:pointer;min-height:32px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stat{background:var(--fondo);border-radius:9px;padding:4px 8px;font-size:13px;color:var(--texto2);font-weight:700;line-height:1.2}
+.stat b{display:block;font-size:18px;color:var(--azul)}
+.dlrow{display:flex;gap:6px;flex-wrap:wrap}
+.dlrow .abtn{font-size:14px;padding:4px 10px;min-height:32px}
+/* recorrido guiado */
+.shade{position:absolute;z-index:30;border-radius:10px;box-shadow:0 0 0 2000px rgba(21,50,68,.55);pointer-events:none;transition:all .18s ease;outline:3px solid var(--amarillo);outline-offset:2px}
+.balloon{position:absolute;z-index:31;width:310px;background:#fff;border-radius:12px;border-top:6px solid var(--amarillo);box-shadow:0 8px 24px rgba(21,50,68,.35);padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+.balloon .pn{font-size:12px;font-weight:800;color:var(--texto2);text-transform:uppercase;letter-spacing:.04em}
+.balloon h3{margin:0;font-size:17px;font-weight:800}
+.balloon p{margin:0;font-size:15px;line-height:1.35}
+.balloon .help{background:var(--fondo);border-radius:8px;padding:6px 8px;font-size:14px;line-height:1.35}
+.balloon .err{background:var(--errorbg);color:var(--error);border-radius:8px;padding:6px 8px;font-size:14px;font-weight:700;line-height:1.3}
+.balloon .bb{display:flex;gap:6px;justify-content:space-between}
+.balloon .bb button{border:2px solid var(--azul);background:#fff;border-radius:8px;font-weight:800;font-size:14px;padding:4px 10px;cursor:pointer;min-height:32px}
+.balloon .bb button.pri{background:var(--azul);color:#fff}
+.balloon .bb button:disabled{opacity:.35;cursor:not-allowed}
+.balloon::before{content:"";position:absolute;width:14px;height:14px;background:#fff;transform:rotate(45deg)}
+.balloon.a-top::before{top:-10px;left:var(--ax,30px);background:var(--amarillo)}
+.balloon.a-bottom::before{bottom:-7px;left:var(--ax,30px)}
+.balloon.a-left::before{left:-7px;top:var(--ay,30px)}
+.balloon.a-right::before{right:-7px;top:var(--ay,30px)}
+.balloon.min{width:auto}
+.modal{position:absolute;inset:0;background:rgba(21,50,68,.6);display:none;align-items:center;justify-content:center;z-index:40}
+.modal.on{display:flex}
+.mbox{background:#fff;border-radius:14px;max-width:500px;padding:16px 20px;border-top:6px solid var(--verde1)}
+.mbox h2{margin:0 0 8px;font-size:19px}
+.mbox p{margin:0 0 12px;font-size:16px;line-height:1.4}
+.mbtns{display:flex;justify-content:flex-end;gap:10px}
+.mbtns button{border:2px solid var(--azul);background:#fff;border-radius:9px;font-weight:800;font-size:15px;padding:7px 14px;cursor:pointer}
+.mbtns button.pri{background:var(--azul);color:#fff}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (max-width:860px){
+  .top h1{font-size:17px}.bars i{width:16px}
+  .abtn{font-size:14px;padding:5px 9px}.abtn .lt{display:none}
+  .body{grid-template-columns:1fr 1fr}
+  table.sheet{font-size:13px}
+  .balloon{width:280px}
+  .fname{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <h1>De los datos al gráfico</h1>
+    <div class="prog" aria-live="polite"><span class="lbl" id="plbl">Paso 1 de 6</span><span class="bars" id="bars" aria-hidden="true"></span>
+      <button type="button" class="tbtn" id="restart">Reiniciar</button></div>
+  </header>
+
+  <div class="tool" id="tool">
+    <button type="button" class="abtn pri" id="bImport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 21V9M7 13l5-5 5 5M4 4h16"/></svg>Importar CSV</button>
+    <input type="file" id="file" accept=".csv,text/csv,text/plain" class="sr" tabindex="-1">
+    <button type="button" class="abtn ghost" id="bDemo"><span class="lt">Probar con</span> ejemplo ficticio</button>
+    <span class="sep" aria-hidden="true"></span>
+    <button type="button" class="abtn" id="bChart" aria-haspopup="true" aria-expanded="false" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M4 4v16h16M7 15l4-5 3 3 5-7"/></svg>Insertar gráfico<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" style="width:13px"><path d="M6 9l6 6 6-6"/></svg></button>
+    <div class="menu" id="menu" role="menu" hidden>
+      <button type="button" role="menuitem" data-type="barras"><svg viewBox="0 0 26 20"><rect x="2" y="10" width="5" height="9" fill="#79C7C3"/><rect x="10" y="4" width="5" height="15" fill="#79C7C3"/><rect x="18" y="7" width="5" height="12" fill="#79C7C3"/></svg>Columnas</button>
+      <button type="button" role="menuitem" data-type="lineas"><svg viewBox="0 0 26 20"><path d="M2 16l6-6 5 3 11-10" stroke="#153244" stroke-width="2.4" fill="none"/></svg>Líneas</button>
+      <button type="button" role="menuitem" data-type="circular"><svg viewBox="0 0 26 20"><circle cx="13" cy="10" r="8" fill="#8DE2D6"/><path d="M13 10V2a8 8 0 0 1 7.6 10.5z" fill="#FFCC00"/></svg>Circular</button>
+    </div>
+    <span class="fname" id="fname"></span>
+    <span class="ficticio" id="ficTag" hidden>Datos ficticios de ejemplo</span>
+  </div>
+
+  <div class="body">
+    <div class="gridwrap" id="gridwrap">
+      <div class="emptygrid" id="gEmpty">Todavía no hay datos. Importen el archivo CSV que descargaron de la placa.</div>
+      <table class="sheet" id="sheet" hidden aria-label="Planilla con los datos del archivo"><thead id="sHead"></thead><tbody id="sBody"></tbody></table>
+      <div class="pager" id="pager" hidden>
+        <button type="button" id="pgPrev" aria-label="Filas anteriores">‹</button>
+        <span id="pgLbl"></span>
+        <button type="button" id="pgNext" aria-label="Filas siguientes">›</button>
+      </div>
+    </div>
+
+    <div class="side" id="side">
+      <!-- vacío -->
+      <div id="pEmpty" class="info" style="margin:auto;text-align:center;max-width:300px">Acá van a aparecer la revisión del archivo y, después, el gráfico.</div>
+      <!-- revisión y asignación -->
+      <div id="pMap" hidden style="display:flex;flex-direction:column;gap:7px;min-height:0">
+        <h2>Revisión del archivo</h2>
+        <div class="rep" id="rep"></div>
+        <div id="mapArea" style="display:flex;flex-direction:column;gap:6px">
+          <div class="mapf">
+            <label for="selT">Tiempo</label><select id="selT"></select>
+            <label for="unitT">Unidad</label><select id="unitT">
+              <option value="">Elijan la unidad</option><option value="min">minutos (min)</option><option value="s">segundos (s)</option><option value="ms">milisegundos (ms)</option></select>
+            <label for="selC">Temperatura</label><select id="selC"></select>
+          </div>
+          <label class="chk" id="convWrap" hidden><input type="checkbox" id="conv"><span id="convTxt"></span></label>
+          <label class="chk" id="zeroWrap" hidden><input type="checkbox" id="zero"><span>Contar el tiempo desde el primer registro (restar el primer valor para que el ensayo empiece en 0).</span></label>
+          <label class="chk" id="lastWrap" hidden><input type="checkbox" id="lastS"><span id="lastTxt"></span></label>
+          <label class="chk"><input type="checkbox" id="cOK"><span>Confirmamos que las temperaturas están en grados Celsius (°C).</span></label>
+          <button type="button" class="abtn pri" id="bMap" style="align-self:flex-start">Confirmar columnas</button>
+        </div>
+        <ul class="issues" id="issues" aria-live="polite"></ul>
+      </div>
+      <!-- gráfico -->
+      <div id="pChart" hidden style="display:flex;flex-direction:column;gap:7px;min-height:0;flex:1">
+        <div class="chartbox" id="chartbox"><span class="info" id="chPh">El gráfico va a aparecer acá.</span></div>
+        <div class="edit" id="editor" hidden>
+          <label for="eTit">Título</label><input type="text" id="eTit" maxlength="70" placeholder="¿Qué muestra el gráfico?"><span></span>
+          <label for="eX">Eje horizontal</label><input type="text" id="eX" maxlength="30" placeholder="Magnitud (unidad)"><button type="button" class="ins" data-ins="eX" data-t="(min)">(min)</button>
+          <label for="eY">Eje vertical</label><input type="text" id="eY" maxlength="30" placeholder="Magnitud (unidad)"><button type="button" class="ins" data-ins="eY" data-t="(°C)">(°C)</button>
+          <span></span><button type="button" class="abtn pri" id="bApply" style="justify-self:start;min-height:32px;padding:4px 12px">Aplicar al gráfico</button><span></span>
+        </div>
+        <div id="review" hidden style="display:flex;flex-direction:column;gap:6px">
+          <div class="stats" id="stats"></div>
+          <div class="dlrow">
+            <button type="button" class="abtn pri" id="dPNG">Gráfico PNG</button>
+            <button type="button" class="abtn" id="dSVG">Gráfico SVG</button>
+            <button type="button" class="abtn" id="dCSV">Datos limpios CSV</button>
+            <button type="button" class="abtn ghost" id="bEdit">Editar título y ejes</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="shade" id="shade" hidden></div>
+  <div class="balloon" id="balloon" role="dialog" aria-live="polite" aria-labelledby="bTit" hidden>
+    <span class="pn" id="bPn"></span>
+    <h3 id="bTit"></h3>
+    <p id="bTxt"></p>
+    <div class="err" id="bErr" hidden></div>
+    <div class="help" id="bHelp" hidden></div>
+    <div class="bb"><button type="button" id="bBack">Atrás</button><button type="button" id="bHelpB" aria-expanded="false">Ayuda</button><button type="button" id="bHide">Ocultar</button></div>
+  </div>
+  <button type="button" class="balloon min" id="bShow" hidden style="right:12px;bottom:12px;flex-direction:row;cursor:pointer;font-weight:800;font-size:14px;border:none">Ver indicación</button>
+
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+    <div class="mbox"><h2 id="mt"></h2><p id="mp"></p><div class="mbtns" id="mb"></div></div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var ROWS=10, LET='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function fmt(n,d){ if(n==null||isNaN(n)) return '—'; var s=(Math.round(n*Math.pow(10,d))/Math.pow(10,d)).toFixed(d); return s.replace('.',',').replace('-','−'); }
+function fmtA(n){ var s=String(Math.round(n*100)/100).replace('.',','); return s.replace('-','−'); }
+
+var S={step:0,maxStep:0,raw:null,ficticio:false,fname:'',header:[],rows:[],sep:',',page:0,
+  map:null, colSel:{}, chartType:null, title:'', xl:'', yl:'', downloaded:false, help:false, hidden:false, err:''};
+
+/* ---------- CSV ---------- */
+function detectSep(line){
+  var c={',':0,';':0,'\t':0}, q=false;
+  for(var i=0;i<line.length;i++){ var ch=line[i]; if(ch==='"') q=!q; else if(!q&&c.hasOwnProperty(ch)) c[ch]++; }
+  var best=',',m=-1; [';','\t',','].forEach(function(k){ if(c[k]>m){m=c[k];best=k;} });
+  return m>0?best:',';
+}
+function parseCSV(text){
+  text=text.replace(/^﻿/,'').replace(/\r\n?/g,'\n');
+  var first=text.split('\n').find(function(l){return l.trim()!=='';})||'';
+  var sep=detectSep(first), rows=[], row=[], cell='', q=false, i=0;
+  for(;i<text.length;i++){
+    var ch=text[i];
+    if(q){ if(ch==='"'){ if(text[i+1]==='"'){cell+='"';i++;} else q=false; } else cell+=ch; }
+    else if(ch==='"') q=true;
+    else if(ch===sep){ row.push(cell); cell=''; }
+    else if(ch==='\n'){ row.push(cell); rows.push(row); row=[]; cell=''; }
+    else cell+=ch;
+  }
+  if(cell!==''||row.length){ row.push(cell); rows.push(row); }
+  rows=rows.filter(function(r){ return r.some(function(c){return c.trim()!=='';}); });
+  return {sep:sep,rows:rows};
+}
+function num(v){
+  if(v==null) return {ok:false,empty:true};
+  var s=String(v).trim();
+  if(s===''||s==='-') return {ok:false,empty:true};
+  if(s.indexOf(',')>=0&&s.indexOf('.')>=0) return {ok:false};
+  s=s.replace(',','.');
+  if(!/^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s)) return {ok:false};
+  return {ok:true,v:parseFloat(s)};
+}
+function timeUnitFromHeader(h){
+  h=(h||'').toLowerCase();
+  if(/\(\s*ms\s*\)|milisegundo|millisecond/.test(h)) return 'ms';
+  if(/\(\s*min\s*\)|minuto|minute|\bmin\b/.test(h)) return 'min';
+  if(/\(\s*s\s*\)|segundo|second|\bseg\b/.test(h)) return 's';
+  return '';
+}
+function isTimeHeader(h){ return /tiempo|time|min|seg|hora/i.test(h||''); }
+function isTempHeader(h){ return /temp|°c|ºc/i.test(h||''); }
+function isPowerOnTime(h){ return /^\s*time\s*\(/i.test(h||'')||/timestamp|marca de tiempo|hora/i.test(h||''); }
+
+function loadText(text,name,fict){
+  var p=parseCSV(text);
+  if(!p.rows.length){ fail('El archivo «'+name+'» está vacío.'); return; }
+  var hdr=p.rows[0], hasHdr=hdr.some(function(c){return c.trim()!==''&&!num(c).ok;});
+  if(!hasHdr){ fail('El archivo no tiene encabezados en la primera fila. Revisen que sea el CSV que se descargó de la placa.'); return; }
+  if(hdr.length<2){ fail('El archivo tiene una sola columna. Puede que el separador no sea coma ni punto y coma. Revisen que sea el CSV descargado de la placa.'); return; }
+  if(p.rows.length<2){ fail('El archivo tiene encabezados pero ninguna medición.'); return; }
+  var W=Math.min(8,Math.max.apply(null,p.rows.map(function(r){return r.length;})));
+  S.header=hdr.slice(0,W).map(function(h){return h.trim();});
+  while(S.header.length<W) S.header.push('');
+  S.rows=p.rows.slice(1).map(function(r){ var o=r.slice(0,W).map(function(c){return c.trim();}); while(o.length<W) o.push(''); return o; });
+  S.sep=p.sep; S.fname=name; S.ficticio=!!fict; S.raw=text; S.page=0; S.map=null; S.colSel={}; S.chartType=null; S.downloaded=false;
+  S.title=''; S.xl=''; S.yl='';
+  $('fname').textContent=name; $('ficTag').hidden=!fict;
+  prefillMap();
+  renderAll();
+  setStep(1);
+}
+function fail(m){ S.err=m; renderBalloon(); }
+
+/* ---------- asignación de columnas ---------- */
+function prefillMap(){
+  var t=-1,c=-1, opts='<option value="">Elijan una columna</option>';
+  S.header.forEach(function(h,i){
+    opts+='<option value="'+i+'">'+LET[i]+' · '+esc(h||'(sin encabezado)')+'</option>';
+  });
+  /* preferir "Tiempo (min)" a la marca de tiempo de encendido */
+  S.header.forEach(function(h,i){ if(t<0&&isTimeHeader(h)&&!isPowerOnTime(h)) t=i; });
+  S.header.forEach(function(h,i){ if(c<0&&isTempHeader(h)) c=i; });
+  $('selT').innerHTML=opts; $('selC').innerHTML=opts;
+  /* la elección queda a cargo del equipo: no se preseleccionan */
+  S.suggest={t:t,c:c};
+  $('selT').value=''; $('selC').value=''; $('unitT').value=''; $('conv').checked=false; $('zero').checked=false; $('lastS').checked=false; $('cOK').checked=false;
+  updMapUI();
+}
+function analyze(tc,cc,unit,opt){
+  var pts=[],iss=[],prev=null,resets=[],dups=[],badT=[],badC=[],miss=[];
+  S.rows.forEach(function(r,i){
+    var a=num(r[tc]), b=num(r[cc]), line=i+2;
+    if(!a.ok){ (a.empty?miss:badT).push(line); }
+    if(!b.ok){ (b.empty?miss:badC).push(line); }
+    if(a.ok){
+      if(prev!==null){ if(a.v<prev) resets.push({line:line,idx:i}); else if(a.v===prev) dups.push(line); }
+      prev=a.v;
+    }
+    pts.push({line:line,idx:i,t:a.ok?a.v:null,c:b.ok?b.v:null});
+  });
+  var start=0;
+  if(opt.last&&resets.length) start=resets[resets.length-1].idx;
+  var use=pts.filter(function(p){return p.idx>=start;});
+  var f=unit==='s'?1/60:unit==='ms'?1/60000:1;
+  if(unit!=='min'&&!opt.conv) f=null;
+  var t0=null;
+  use.forEach(function(p){ if(p.t!=null&&t0===null) t0=p.t; });
+  var valid=use.filter(function(p){return p.t!=null&&p.c!=null;}).map(function(p){
+    var t=p.t; if(opt.zero) t=t-t0; if(f!==null) t=t*f; return {t:t,c:p.c,line:p.line};
+  });
+  return {pts:pts,valid:valid,resets:resets,dups:dups,badT:badT,badC:badC,miss:uniq(miss),start:start};
+}
+function uniq(a){ return a.filter(function(v,i){return a.indexOf(v)===i;}); }
+function listLines(a){ if(a.length<=6) return a.join(', '); return a.slice(0,6).join(', ')+' y '+(a.length-6)+' más'; }
+function updMapUI(){
+  var tc=$('selT').value, cc=$('selC').value, u=$('unitT').value;
+  var hT=tc!==''?S.header[+tc]:'';
+  if(tc!==''&&!u){ var g=timeUnitFromHeader(hT); if(g) $('unitT').value=u=g; }
+  $('convWrap').hidden=!(u==='s'||u==='ms');
+  $('convTxt').textContent='Convertir el tiempo de '+(u==='ms'?'milisegundos':'segundos')+' a minutos para graficar.';
+  $('zeroWrap').hidden=!(tc!==''&&isPowerOnTime(hT));
+  var a=(tc!==''&&cc!=='')?analyze(+tc,+cc,u||'min',{}):null;
+  if(a&&a.resets.length){ $('lastWrap').hidden=false; $('lastTxt').textContent='Usar solo la última sesión de registro (desde la fila '+a.resets[a.resets.length-1].line+').'; }
+  else { $('lastWrap').hidden=true; $('lastS').checked=false; }
+  renderIssues();
+  renderGrid();
+}
+['selT','selC','unitT'].forEach(function(id){ $(id).addEventListener('change',function(){ if(id==='selT') $('unitT').value=''; if(S.step>1){ S.map=null; backTo(1); } updMapUI(); }); });
+['conv','zero','lastS','cOK'].forEach(function(id){ $(id).addEventListener('change',function(){ if(S.step>1){ S.map=null; backTo(1); } renderIssues(); renderGrid(); }); });
+
+function renderIssues(){
+  var tc=$('selT').value, cc=$('selC').value, u=$('unitT').value, L=[];
+  var rep='<span>Archivo</span><b>'+esc(S.fname)+'</b><span>Filas de datos</span><b>'+S.rows.length+'</b><span>Columnas</span><b>'+S.header.length+' ('+S.header.map(function(h,i){return LET[i];}).join(', ')+')</b><span>Separador</span><b>'+(S.sep===';'?'punto y coma':S.sep===','?'coma':'tabulación')+'</b>';
+  $('rep').innerHTML=rep;
+  if(S.header.length>2) L.push(['o','El archivo tiene '+S.header.length+' columnas. Las que no elijan no se grafican.']);
+  if(tc!==''&&cc!==''){
+    if(tc===cc) L.push(['e','Tiempo y temperatura no pueden ser la misma columna.']);
+    else{
+      var a=analyze(+tc,+cc,u||'min',{conv:$('conv').checked,zero:$('zero').checked,last:$('lastS').checked});
+      if(isPowerOnTime(S.header[+tc])) L.push(['w','La columna '+LET[+tc]+' parece medir el tiempo desde que se encendió la placa, no desde el inicio del ensayo.'+(S.suggest.t>=0&&S.suggest.t!==+tc?' Revisen la columna '+LET[S.suggest.t]+'.':'')]);
+      if(a.badT.length) L.push(['e','Tiempo no numérico en las filas '+listLines(a.badT)+'. No se grafican.']);
+      if(a.badC.length) L.push(['e','Temperatura no numérica en las filas '+listLines(a.badC)+'. No se grafica.']);
+      if(a.miss.length) L.push(['w','Faltan datos en las filas '+listLines(a.miss)+'. No se completan: quedan sin graficar.']);
+      if(a.dups.length) L.push(['w','Tiempo repetido en las filas '+listLines(a.dups)+'. Puede ser una medición duplicada.']);
+      if(a.resets.length) L.push(['w','El tiempo vuelve a empezar en la fila '+a.resets.map(function(r){return r.line;}).join(', ')+': el archivo tiene más de una sesión de registro.']);
+      if(!/°\s*c|ºc|\(\s*c\s*\)|celsius/i.test(S.header[+cc]||'')) L.push(['w','El encabezado de la columna '+LET[+cc]+' no indica la unidad de temperatura.']);
+      if(!u) L.push(['w','El encabezado no indica la unidad del tiempo: elíjanla.']);
+      if(a.valid.length<2) L.push(['e','Hay menos de dos filas con tiempo y temperatura válidos: no alcanza para un gráfico de líneas.']);
+      else L.push(['o',a.valid.length+' puntos listos para graficar.']);
+    }
+  }
+  $('issues').innerHTML=L.map(function(x){return '<li class="'+x[0]+'">'+esc(x[1])+'</li>';}).join('');
+}
+$('bMap').addEventListener('click',function(){
+  var tc=$('selT').value, cc=$('selC').value, u=$('unitT').value;
+  var e='';
+  if(tc===''||cc==='') e='Elijan qué columna tiene el tiempo y cuál la temperatura.';
+  else if(tc===cc) e='Elijan dos columnas distintas.';
+  else if(!u) e='Elijan la unidad en que está el tiempo.';
+  else if((u==='s'||u==='ms')&&!$('conv').checked) e='El tiempo está en '+(u==='s'?'segundos':'milisegundos')+'. Para un eje en minutos, marquen la conversión.';
+  else if(!$('cOK').checked) e='Confirmen que la temperatura está en °C.';
+  else if(!isTempHeader(S.header[+cc])&&isTimeHeader(S.header[+cc])) e='La columna '+LET[+cc]+' parece de tiempo. Revisen cuál tiene la temperatura.';
+  else if(isTimeHeader(S.header[+tc])===false&&isTempHeader(S.header[+tc])) e='La columna '+LET[+tc]+' parece de temperatura. Revisen cuál tiene el tiempo.';
+  if(!e){
+    var a=analyze(+tc,+cc,u,{conv:$('conv').checked,zero:$('zero').checked,last:$('lastS').checked});
+    if(a.valid.length<2) e='Con estas columnas no hay al menos dos puntos válidos.';
+    else{ S.map={t:+tc,c:+cc,unit:u,conv:$('conv').checked,zero:$('zero').checked,last:$('lastS').checked,a:a}; setStep(2); return; }
+  }
+  S.err=e; renderBalloon();
+});
+
+/* ---------- planilla ---------- */
+function renderGrid(){
+  if(!S.rows.length){ $('sheet').hidden=true; $('pager').hidden=true; $('gEmpty').hidden=false; return; }
+  $('gEmpty').hidden=true; $('sheet').hidden=false; $('pager').hidden=false;
+  var W=S.header.length, tc=$('selT').value, cc=$('selC').value;
+  var h='<tr><th class="rn" scope="col"><span class="sr">Fila</span></th>';
+  for(var i=0;i<W;i++){ h+='<th scope="col" class="'+(S.colSel[i]?'csel':'')+'"><button type="button" data-col="'+i+'" aria-pressed="'+(S.colSel[i]?'true':'false')+'" aria-label="Columna '+LET[i]+(S.header[i]?', '+esc(S.header[i]):'')+'">'+LET[i]+(String(i)===tc?'<span class="tag t">tiempo</span>':String(i)===cc?'<span class="tag c">temperatura</span>':'')+'</button></th>'; }
+  $('sHead').innerHTML=h+'</tr>';
+  var tot=S.rows.length+1, pages=Math.ceil(tot/ROWS); if(S.page>=pages) S.page=pages-1;
+  var from=S.page*ROWS, b='';
+  for(var r=from;r<Math.min(tot,from+ROWS);r++){
+    var cells=r===0?S.header:S.rows[r-1];
+    b+='<tr class="'+(r===0?'hdr':'')+'"><td class="rn">'+(r+1)+'</td>';
+    for(var c=0;c<W;c++){
+      var v=cells[c]||'', cls=[];
+      if(S.colSel[c]) cls.push('csel');
+      if(r>0){ var n=num(v); if(n.ok) cls.push('num'); else if((String(c)===tc||String(c)===cc)) cls.push(n.empty?'warn':'bad'); }
+      var tag='';
+      b+='<td class="'+cls.join(' ')+'" title="'+esc(v)+'">'+esc(v)+tag+'</td>';
+    }
+    b+='</tr>';
+  }
+  $('sBody').innerHTML=b;
+  $('pgLbl').textContent='Filas '+(from+1)+' a '+Math.min(tot,from+ROWS)+' de '+tot;
+  $('pgPrev').disabled=S.page===0; $('pgNext').disabled=S.page>=pages-1;
+}
+$('pgPrev').addEventListener('click',function(){ S.page--; renderGrid(); });
+$('pgNext').addEventListener('click',function(){ S.page++; renderGrid(); });
+$('sHead').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-col]'); if(!b) return;
+  if(S.step<2){ S.err='Primero confirmen las columnas de tiempo y temperatura.'; renderBalloon(); return; }
+  var i=+b.dataset.col; S.colSel[i]=!S.colSel[i];
+  var k=Object.keys(S.colSel).filter(function(x){return S.colSel[x];}).map(Number).sort();
+  var want=[S.map.t,S.map.c].sort();
+  var match=k.length===2&&k[0]===want[0]&&k[1]===want[1];
+  if(S.step>2&&!match) backTo(2,true);
+  renderGrid();
+  if(S.step===2){
+    if(match){ S.err=''; setStep(3); }
+    else if(k.length>=2){ S.err='La selección no coincide con las columnas de tiempo ('+LET[S.map.t]+') y temperatura ('+LET[S.map.c]+'). Toquen una letra seleccionada para quitarla.'; renderBalloon(); }
+    else { S.err=''; renderBalloon(); }
+  }
+  var nb=$('sHead').querySelector('button[data-col="'+i+'"]'); nb&&nb.focus();
+});
+
+/* ---------- menú gráfico ---------- */
+$('bChart').addEventListener('click',function(){ var m=$('menu'); var open=m.hidden; m.hidden=!open; this.setAttribute('aria-expanded',open); positionMenu(); if(open) m.querySelector('button').focus(); placeTour(); });
+function positionMenu(){ var b=$('bChart'), t=$('tool'); $('menu').style.left=(b.offsetLeft)+'px'; }
+$('menu').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-type]'); if(!b) return;
+  closeMenu();
+  if(b.dataset.type!=='lineas'){
+    S.err=b.dataset.type==='barras'?'Las columnas comparan valores separados. Para ver cómo cambia la temperatura a lo largo del tiempo, busquen otro tipo de gráfico.':'Un gráfico circular muestra partes de un total. Acá queremos ver un cambio a lo largo del tiempo.';
+    renderBalloon(); return;
+  }
+  S.chartType='lineas'; S.err=''; setStep(4);
+});
+$('menu').addEventListener('keydown',function(e){
+  var bs=[].slice.call(this.querySelectorAll('button')), i=bs.indexOf(document.activeElement);
+  if(e.key==='ArrowDown'){ e.preventDefault(); bs[(i+1)%bs.length].focus(); }
+  if(e.key==='ArrowUp'){ e.preventDefault(); bs[(i-1+bs.length)%bs.length].focus(); }
+  if(e.key==='Escape'){ closeMenu(); $('bChart').focus(); }
+});
+function closeMenu(){ $('menu').hidden=true; $('bChart').setAttribute('aria-expanded','false'); placeTour(); }
+document.addEventListener('click',function(e){ if(!$('menu').hidden&&!e.target.closest('#menu')&&!e.target.closest('#bChart')) closeMenu(); });
+
+/* ---------- gráfico ---------- */
+function ticks(min,max,n){
+  if(min===max){ min-=1; max+=1; }
+  var span=max-min, step=Math.pow(10,Math.floor(Math.log10(span/n))), err=span/n/step;
+  if(err>=7.5) step*=10; else if(err>=3.5) step*=5; else if(err>=1.5) step*=2;
+  var a=Math.floor(min/step)*step, b=Math.ceil(max/step)*step, out=[];
+  for(var v=a;v<=b+step/2;v+=step) out.push(Math.round(v/step)*step);
+  return out;
+}
+function chartSVG(W,H,forExport){
+  var a=S.map.a, pts=a.valid, F="Archivo, Arial, sans-serif";
+  var title=S.step>=5||forExport?S.title:(S.title||''), xl=S.xl||'', yl=S.yl||'';
+  var top=title?40:16, left=58, right=16, bottom=48;
+  if(S.ficticio) top+=16;
+  var xs=pts.map(function(p){return p.t;}), ys=pts.map(function(p){return p.c;});
+  var tx=ticks(Math.min(0,Math.min.apply(null,xs)),Math.max.apply(null,xs),6), ty=ticks(Math.min.apply(null,ys),Math.max.apply(null,ys),5);
+  var x0=tx[0],x1=tx[tx.length-1],y0=ty[0],y1=ty[ty.length-1];
+  var pw=W-left-right, ph=H-top-bottom;
+  function X(v){return left+(v-x0)/(x1-x0)*pw;} function Y(v){return top+ph-(v-y0)/(y1-y0)*ph;}
+  var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" font-family="'+F+'" role="img" aria-label="'+esc((title||'Gráfico de líneas')+'. '+pts.length+' puntos.')+'">';
+  s+='<rect width="'+W+'" height="'+H+'" fill="#ffffff"/>';
+  if(title) s+='<text x="'+(W/2)+'" y="24" text-anchor="middle" font-size="17" font-weight="800" fill="#153244">'+esc(title)+'</text>';
+  if(S.ficticio) s+='<text x="'+(W/2)+'" y="'+(title?40:16)+'" text-anchor="middle" font-size="12" font-weight="700" fill="#9B1C1C">Datos ficticios de ejemplo</text>';
+  ty.forEach(function(v){ var y=Y(v); s+='<line x1="'+left+'" x2="'+(W-right)+'" y1="'+y+'" y2="'+y+'" stroke="#E1EAED"/><text x="'+(left-6)+'" y="'+(y+4)+'" text-anchor="end" font-size="12" fill="#3E5868">'+fmtA(v)+'</text>'; });
+  tx.forEach(function(v){ var x=X(v); s+='<line x1="'+x+'" x2="'+x+'" y1="'+top+'" y2="'+(top+ph)+'" stroke="#F0F4F6"/><text x="'+x+'" y="'+(top+ph+16)+'" text-anchor="middle" font-size="12" fill="#3E5868">'+fmtA(v)+'</text>'; });
+  s+='<line x1="'+left+'" x2="'+left+'" y1="'+top+'" y2="'+(top+ph)+'" stroke="#153244" stroke-width="1.5"/><line x1="'+left+'" x2="'+(W-right)+'" y1="'+(top+ph)+'" y2="'+(top+ph)+'" stroke="#153244" stroke-width="1.5"/>';
+  if(xl) s+='<text x="'+(left+pw/2)+'" y="'+(H-10)+'" text-anchor="middle" font-size="13" font-weight="700" fill="#153244">'+esc(xl)+'</text>';
+  if(yl) s+='<text transform="translate(15 '+(top+ph/2)+') rotate(-90)" text-anchor="middle" font-size="13" font-weight="700" fill="#153244">'+esc(yl)+'</text>';
+  /* líneas rectas entre puntos reales consecutivos; se cortan donde falta un dato */
+  var seg=[], d='';
+  var used=a.pts.filter(function(p){return p.idx>=a.start;});
+  var vi=0;
+  used.forEach(function(p){
+    if(p.t==null||p.c==null){ if(seg.length>1) d+='M'+seg.join('L'); seg=[]; return; }
+    var q=pts[vi++]; seg.push(X(q.t).toFixed(1)+','+Y(q.c).toFixed(1));
+  });
+  if(seg.length>1) d+='M'+seg.join('L');
+  if(d) s+='<path d="'+d+'" fill="none" stroke="#153244" stroke-width="2.4" stroke-linejoin="round"/>';
+  pts.forEach(function(p){ s+='<circle cx="'+X(p.t).toFixed(1)+'" cy="'+Y(p.c).toFixed(1)+'" r="4" fill="#FFCC00" stroke="#153244" stroke-width="1.6"><title>'+fmtA(p.t)+' ; '+fmtA(p.c)+'</title></circle>'; });
+  return s+'</svg>';
+}
+function renderChart(){
+  var box=$('chartbox'); if(!S.map||!S.chartType){ box.innerHTML='<span class="info">El gráfico va a aparecer acá.</span>'; return; }
+  var r=box.getBoundingClientRect();
+  box.innerHTML=chartSVG(Math.max(300,Math.round(r.width)),Math.max(180,Math.round(r.height)));
+}
+document.querySelectorAll('.ins').forEach(function(b){ b.addEventListener('click',function(){ var i=$(b.dataset.ins); if(i.value.indexOf(b.dataset.t)<0){ i.value=(i.value.trim()+' '+b.dataset.t).trim(); } i.focus(); }); });
+$('bApply').addEventListener('click',function(){
+  var t=$('eTit').value.trim(), x=$('eX').value.trim(), y=$('eY').value.trim(), e='';
+  if(!t) e='Escriban un título que diga qué muestra el gráfico.';
+  else if(!x||!/min/i.test(x)) e='El eje horizontal tiene que decir qué magnitud muestra y su unidad, entre paréntesis: (min).';
+  else if(!/tiempo/i.test(x)) e='¿Qué magnitud está en el eje horizontal? Escríbanla antes de la unidad.';
+  else if(!y||!/°\s*c/i.test(y)) e='El eje vertical tiene que decir qué magnitud muestra y su unidad, entre paréntesis: (°C).';
+  else if(!/temp/i.test(y)) e='¿Qué magnitud está en el eje vertical? Escríbanla antes de la unidad.';
+  S.title=t; S.xl=x; S.yl=y; renderChart();
+  if(e){ S.err=e; renderBalloon(); return; }
+  S.err=''; setStep(5);
+});
+['eTit','eX','eY'].forEach(function(id){ $(id).addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); $('bApply').click(); } }); $(id).addEventListener('input',function(){ if(S.step>4) backTo(4); }); });
+
+function renderStats(){
+  var v=S.map.a.valid, i=v[0], f=v[v.length-1];
+  $('stats').innerHTML='<div class="stat">Inicial<b>'+fmt(i.c,1)+' °C</b></div><div class="stat">Final ('+fmtA(f.t)+' min)<b>'+fmt(f.c,1)+' °C</b></div><div class="stat">Variación<b>'+(f.c-i.c>0?'+':'')+fmt(f.c-i.c,1)+' °C</b></div>';
+}
+function slug(s){return (s||'grafico').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase().slice(0,40)||'grafico';}
+function base(){ return (S.ficticio?'FICTICIO_':'')+slug(S.title); }
+function download(name,blob){ var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000); }
+$('dSVG').addEventListener('click',function(){ download(base()+'.svg',new Blob([chartSVG(900,540,true)],{type:'image/svg+xml'})); done(); });
+$('dPNG').addEventListener('click',function(){
+  var svg=chartSVG(900,540,true), img=new Image(), url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
+  img.onload=function(){ var c=document.createElement('canvas'); c.width=1800; c.height=1080; var g=c.getContext('2d'); g.drawImage(img,0,0,1800,1080); URL.revokeObjectURL(url);
+    c.toBlob(function(b){ if(b){ download(base()+'.png',b); done(); } else fail('No se pudo generar el PNG. Descarguen el SVG.'); },'image/png'); };
+  img.onerror=function(){ URL.revokeObjectURL(url); fail('No se pudo generar el PNG. Descarguen el SVG.'); };
+  img.src=url;
+});
+$('dCSV').addEventListener('click',function(){
+  var L=['Tiempo (min);Temperatura (°C)'];
+  S.map.a.valid.forEach(function(p){ L.push(String(Math.round(p.t*1000)/1000).replace('.',',')+';'+String(p.c).replace('.',',')); });
+  if(S.ficticio) L.unshift('# DATOS FICTICIOS DE EJEMPLO');
+  download(base()+'_datos.csv',new Blob(['﻿'+L.join('\r\n')+'\r\n'],{type:'text/csv;charset=utf-8'})); done();
+});
+$('bEdit').addEventListener('click',function(){ backTo(4); $('eTit').focus(); });
+function done(){ if(!S.downloaded){ S.downloaded=true; setStep(6); } }
+
+/* ---------- pasos ---------- */
+var STEPS=[
+  {t:'Importar los datos',x:'Toquen «Importar CSV» y elijan el archivo con las mediciones que descargaron de la placa.',h:'El archivo se descarga desde MY_DATA.HTM, con la placa conectada por USB, y se guarda en la carpeta compartida. Se abre solo en esta computadora: no se envía a ningún servidor.',target:'bImport'},
+  {t:'Revisar las columnas',x:'Revisen el archivo. Elijan qué columna tiene el tiempo transcurrido, en qué unidad está y cuál tiene la temperatura. Después, confirmen.',h:'Miren los encabezados de la fila 1 de la planilla. Si el archivo tiene una columna «Time (seconds)», esa cuenta desde que se encendió la placa: para el ensayo sirve la columna que empieza en 0 cuando lo iniciaron.',target:'pMap'},
+  {t:'Seleccionar el rango',x:'En la planilla, toquen las letras de las columnas de tiempo y de temperatura para seleccionarlas, con sus encabezados.',h:'Cada letra marca una columna entera. Si eligieron una de más, tóquenla otra vez para quitarla.',target:'sHead'},
+  {t:'Insertar un gráfico',x:'Toquen «Insertar gráfico» y elijan el tipo que mejor muestra cómo cambia la temperatura con el paso del tiempo.',h:'Piensen qué tienen que mostrar: un valor que cambia a medida que pasan los minutos.',target:'bChart'},
+  {t:'Título y ejes',x:'Escriban el título del gráfico y qué muestra cada eje, con su unidad entre paréntesis. Después, toquen «Aplicar al gráfico».',h:'El eje horizontal muestra el tiempo y el vertical, la temperatura. Los botones (min) y (°C) agregan la unidad.',target:'editor'},
+  {t:'Revisar y descargar',x:'Revisen el gráfico: ¿cómo cambió la temperatura? Descarguen el gráfico y los datos limpios para guardarlos en la carpeta compartida.',h:'El archivo original no se modifica. Los datos limpios tienen solo las filas válidas, con el tiempo en minutos.',target:'review'},
+  {t:'Recorrido terminado',x:'Ya tienen el gráfico y los datos guardados. Comparen sus resultados con los de los otros equipos.',h:'Pueden descargar otra vez o cambiar el título. Para trabajar con otro archivo, toquen «Reiniciar».',target:'pChart'}
+];
+function setStep(n){ S.step=n; S.maxStep=Math.max(S.maxStep,n); S.err=''; S.help=false; renderAll(); }
+function backTo(n,keepSel){ S.step=n; if(n<4){ S.chartType=null; } if(n<=2&&!keepSel){ S.colSel={}; } if(n<2) S.map=null; S.downloaded=false; S.err=''; renderAll(); }
+$('bBack').addEventListener('click',function(){
+  if(S.step===0) return;
+  var n=S.step-1;
+  if(n===0){ askRestart(); return; }
+  backTo(n);
+});
+$('bHelpB').addEventListener('click',function(){ S.help=!S.help; renderBalloon(); });
+$('bHide').addEventListener('click',function(){ S.hidden=true; renderBalloon(); $('bShow').focus(); });
+$('bShow').addEventListener('click',function(){ S.hidden=false; renderBalloon(); $('bTit').focus(); });
+$('restart').addEventListener('click',askRestart);
+function askRestart(){
+  if(!S.rows.length){ resetAll(); return; }
+  modal('Reiniciar','Pueden repetir el recorrido con los mismos datos o borrar todo para importar otro archivo. El archivo original no se modifica.',[['Cancelar',null],['Repetir con los mismos datos',function(){ backTo(1); prefillMap(); renderAll(); }],['Borrar todo',resetAll,true]]);
+}
+function resetAll(){
+  S.raw=null; S.rows=[]; S.header=[]; S.map=null; S.colSel={}; S.chartType=null; S.title=S.xl=S.yl=''; S.downloaded=false; S.ficticio=false; S.fname=''; S.maxStep=0;
+  $('fname').textContent=''; $('ficTag').hidden=true; $('eTit').value=$('eX').value=$('eY').value='';
+  setStep(0);
+}
+$('bImport').addEventListener('click',function(){ $('file').click(); });
+$('file').addEventListener('change',function(){
+  var f=this.files[0]; this.value=''; if(!f) return;
+  if(f.size>2e6){ fail('El archivo es demasiado grande para una medición de este ensayo.'); return; }
+  var r=new FileReader(); r.onload=function(){ loadText(String(r.result),f.name,false); }; r.onerror=function(){ fail('No se pudo leer el archivo.'); }; r.readAsText(f,'utf-8');
+});
+$('bDemo').addEventListener('click',function(){
+  var go=function(){
+    var t=[0,5,10,15,20,25,30,35,40,45,50,55,60], c=[6.2,7.0,7.9,8.7,9.6,10.3,11.1,11.8,12.4,13.1,13.7,14.2,14.8];
+    var L=['Time (seconds),Tiempo (min),Temperatura (°C)'];
+    t.forEach(function(m,i){ L.push((12.4+m*60).toFixed(2)+','+m+','+c[i]); });
+    loadText(L.join('\r\n'),'FICTICIO_ejemplo-registro.csv',true);
+  };
+  if(S.rows.length&&!S.ficticio) modal('Usar el ejemplo ficticio','Se reemplazan los datos importados por un ejemplo inventado. Para trabajar con sus mediciones, después vuelvan a importar el archivo.',[['Cancelar',null],['Usar ejemplo',go,true]]);
+  else go();
+});
+
+/* ---------- render ---------- */
+function renderAll(){
+  var st=S.step;
+  $('plbl').textContent=st<6?'Paso '+(st+1)+' de 6':'Recorrido terminado';
+  var bh=''; for(var i=0;i<6;i++) bh+='<i class="'+(i<st?'done':i===st?'cur':'')+'"></i>'; $('bars').innerHTML=bh;
+  var has=!!S.rows.length;
+  $('pEmpty').hidden=has; $('pMap').hidden=!has||st>=3; $('pChart').hidden=!(has&&st>=3);
+  $('mapArea').querySelectorAll('select,input,button').forEach(function(x){x.disabled=st<1;});
+  $('bChart').disabled=st!==3;
+  $('editor').hidden=st!==4; $('review').hidden=st<5;
+  if(st>=3&&S.chartType){ }
+  renderGrid();
+  if(has&&st>=1) renderIssues();
+  if(st>=3){ requestAnimationFrame(function(){ renderChart(); placeTour(); }); }
+  if(st>=5) renderStats();
+  renderBalloon();
+}
+function renderBalloon(){
+  var b=$('balloon'), s=STEPS[S.step];
+  b.hidden=S.hidden; $('bShow').hidden=!S.hidden;
+  $('bPn').textContent=S.step<6?'Paso '+(S.step+1)+' de 6':'Final';
+  $('bTit').textContent=s.t; $('bTxt').textContent=s.x;
+  $('bErr').hidden=!S.err; $('bErr').textContent=S.err||'';
+  $('bHelp').hidden=!S.help; $('bHelp').textContent=s.h; $('bHelpB').setAttribute('aria-expanded',S.help);
+  $('bBack').disabled=S.step===0;
+  $('shade').hidden=S.hidden;
+  placeTour();
+}
+function placeTour(){
+  var s=STEPS[S.step], app=$('app'), t=$(s.target), sh=$('shade'), b=$('balloon');
+  if(!t||t.offsetParent===null){ sh.hidden=true; }
+  var A=app.getBoundingClientRect();
+  var R=t&&t.offsetParent!==null?t.getBoundingClientRect():{left:A.left+A.width/2,top:A.top+A.height/2,width:0,height:0,right:A.left+A.width/2,bottom:A.top+A.height/2};
+  if(S.step===3&&!$('menu').hidden){ var M=$('menu').getBoundingClientRect(); R={left:Math.min(R.left,M.left),top:R.top,right:Math.max(R.right,M.right),bottom:M.bottom}; R.width=R.right-R.left; R.height=R.bottom-R.top; }
+  var r={l:R.left-A.left-4,t:R.top-A.top-4,w:(R.right-R.left)+8,h:(R.bottom-R.top)+8};
+  if(!S.hidden&&t&&t.offsetParent!==null){ sh.hidden=false; sh.style.left=r.l+'px'; sh.style.top=r.t+'px'; sh.style.width=r.w+'px'; sh.style.height=r.h+'px'; }
+  if(S.hidden) return;
+  var bw=b.offsetWidth, bh=b.offsetHeight, W=A.width, H=A.height, g=14, x, y, cls;
+  var below=H-(r.t+r.h), above=r.t, right=W-(r.l+r.w), left=r.l;
+  if(below>=bh+g){ y=r.t+r.h+g; x=r.l+r.w/2-bw/2; cls='a-top'; }
+  else if(right>=bw+g){ x=r.l+r.w+g; y=r.t+r.h/2-bh/2; cls='a-left'; }
+  else if(left>=bw+g){ x=r.l-bw-g; y=r.t+r.h/2-bh/2; cls='a-right'; }
+  else if(above>=bh+g){ y=r.t-bh-g; x=r.l+r.w/2-bw/2; cls='a-bottom'; }
+  else { x=W-bw-8; y=H-bh-8; cls=''; }
+  x=Math.max(8,Math.min(W-bw-8,x)); y=Math.max(8,Math.min(H-bh-8,y));
+  b.className='balloon '+cls; b.style.left=x+'px'; b.style.top=y+'px';
+  b.style.setProperty('--ax',Math.max(14,Math.min(bw-28,r.l+r.w/2-x-7))+'px');
+  b.style.setProperty('--ay',Math.max(14,Math.min(bh-28,r.t+r.h/2-y-7))+'px');
+}
+window.addEventListener('resize',function(){ if(S.step>=3) renderChart(); placeTour(); });
+
+/* ---------- aviso modal ---------- */
+function modal(t,p,btns){
+  var M=$('modal'), prevF=document.activeElement;
+  $('mt').textContent=t; $('mp').textContent=p; var mb=$('mb'); mb.innerHTML=''; var first=null;
+  btns.forEach(function(b){ var x=document.createElement('button'); x.type='button'; x.className=b[2]?'pri':''; x.textContent=b[0];
+    x.addEventListener('click',function(){ M.classList.remove('on'); if(b[1]) b[1](); else if(prevF) prevF.focus(); }); mb.appendChild(x); if(b[2]||!first) first=x; });
+  M.classList.add('on'); first.focus();
+  M.onkeydown=function(e){ if(e.key==='Escape'){ M.classList.remove('on'); prevF&&prevF.focus(); }
+    if(e.key==='Tab'){ var bs=[].slice.call(mb.querySelectorAll('button')), i=bs.indexOf(document.activeElement); e.preventDefault(); bs[(i+(e.shiftKey?-1:1)+bs.length)%bs.length].focus(); } };
+}
+
+renderAll();
+})();
+</script>
+</body>
+</html>
