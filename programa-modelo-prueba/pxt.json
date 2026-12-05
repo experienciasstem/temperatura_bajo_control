@@ -1,0 +1,17 @@
+{
+    "name": "PRUEBA Registro de temperatura (30 s)",
+    "description": "Temperatura bajo control · D3+ · micro:bit V2 + DS18B20 (Octopus EF04095) en P1. VERSIÓN DE PRUEBA: registra cada 30 segundos.",
+    "dependencies": {
+        "core": "*",
+        "datalogger": "*",
+        "ds18b20": "github:elecfreaks/pxt-ds18b20"
+    },
+    "files": [
+        "main.ts",
+        "README.md"
+    ],
+    "preferredEditor": "blocksprj",
+    "targetVersions": {
+        "targetId": "microbit"
+    }
+}
