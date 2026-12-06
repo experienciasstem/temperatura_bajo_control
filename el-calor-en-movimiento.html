@@ -188,8 +188,8 @@ function scene(){
     }
     s+='</g></g>';
     var lx=(x1+x2)/2;
-    s+='<g><rect x="'+(lx-70)+'" y="'+(barY-52)+'" width="140" height="28" rx="14" fill="#FFCC00" stroke="#153244" stroke-width="1.5"/>'
-      +'<text x="'+lx+'" y="'+(barY-33)+'" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-size="15" font-weight="800" fill="#153244">Calor '+(dir>0?'→ hacia el 2':'→ hacia el 1')+'</text></g>';
+    s+='<g><rect x="'+(lx-80)+'" y="'+(barY-52)+'" width="160" height="28" rx="14" fill="#FFCC00" stroke="#153244" stroke-width="1.5"/>'
+      +'<text x="'+lx+'" y="'+(barY-33)+'" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-size="15" font-weight="800" fill="#153244">'+(dir>0?'Calor: del 1 al 2':'Calor: del 2 al 1')+'</text></g>';
   }
   s+='</svg>';
   $('scene').innerHTML=s;
