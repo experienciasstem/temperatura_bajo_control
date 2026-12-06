@@ -426,9 +426,9 @@ var GUIDE=[
  'Sumen los registros que descargaron los equipos. Si alguno falla, usen la carga manual.',
  'Paso 1. Todas las líneas en los mismos ejes. ¿Todas las botellas empezaron a la misma temperatura? ¿Cuáles cambiaron más?',
  'Paso 2. Para saber cuánto cambió la temperatura, miramos solo el inicio (0 min) y el final (20 min) de cada línea.',
- 'Paso 3. Restamos: temperatura final − temperatura inicial. Ojo: la temperatura final no es lo mismo que la variación.',
- 'Paso 4. Cada variación se dibuja como una barra, con la misma escala y el cero a la vista. Toquen una barra para ver de dónde sale.',
- 'Paso 5. Comparen con la botella sin recubrimiento y revisen sus predicciones.',
+ 'Paso 3. Restamos: temperatura final − temperatura inicial. Si la temperatura subió, la variación es positiva (+); si bajó, es negativa (−). Ojo: la temperatura final no es lo mismo que la variación.',
+ 'Paso 4. Cada variación se dibuja como una barra, con la misma escala y el cero a la vista: hacia arriba si subió, hacia abajo si bajó. Toquen una barra para ver de dónde sale.',
+ 'Paso 5. Comparen cuánto cambió cada botella, haya subido o bajado, con la botella sin recubrimiento. Revisen sus predicciones.',
  'Descarguen el registro colectivo, la tabla y los gráficos para compartirlos en Drive.'];
 function vis(){ return S.recs.filter(function(r){return r.visible;}); }
 function legendHTML(recs){ return recs.map(function(r){ var st=ST[r.si]; return '<button type="button" class="li'+(S.hl===r.uid?' hl':'')+'" data-uid="'+esc(r.uid)+'">'+badge(st)+'<span><b>'+esc(r.equipo)+'</b><small>'+esc(r.recubrimiento)+(r.esTestigo?' · testigo':'')+'</small></span></button>'; }).join(''); }
