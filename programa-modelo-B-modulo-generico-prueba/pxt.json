@@ -1,0 +1,17 @@
+{
+    "name": "PRUEBA Registro de temperatura (30 s) · variante B",
+    "description": "Temperatura bajo control · D3+ · micro:bit V2 + DS18B20 con módulo adaptador genérico en P1 (extensión dstemp). VERSIÓN DE PRUEBA: registra cada 30 segundos.",
+    "dependencies": {
+        "core": "*",
+        "datalogger": "*",
+        "dstemp": "github:bsiever/microbit-dstemp"
+    },
+    "files": [
+        "main.ts",
+        "README.md"
+    ],
+    "preferredEditor": "blocksprj",
+    "targetVersions": {
+        "targetId": "microbit"
+    }
+}
