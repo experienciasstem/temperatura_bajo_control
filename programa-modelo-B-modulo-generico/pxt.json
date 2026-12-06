@@ -1,0 +1,17 @@
+{
+    "name": "Registro de temperatura del agua · variante B",
+    "description": "Temperatura bajo control · D3+ · micro:bit V2 + DS18B20 con módulo adaptador genérico en P1 (extensión dstemp). Registra cada 5 minutos.",
+    "dependencies": {
+        "core": "*",
+        "datalogger": "*",
+        "dstemp": "github:bsiever/microbit-dstemp"
+    },
+    "files": [
+        "main.ts",
+        "README.md"
+    ],
+    "preferredEditor": "blocksprj",
+    "targetVersions": {
+        "targetId": "microbit"
+    }
+}
